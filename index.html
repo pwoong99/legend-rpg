@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14121c">
+<title>(주인공)의 전설</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+  :root { --gold:#ffd66b; --ink:#f4ead2; --panel:rgba(20,16,30,.82); --line:#5b4a7a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#14121c; color:var(--ink);
+    font-family:'Galmuri11','Galmuri9',system-ui,sans-serif; user-select:none; -webkit-user-select:none;
+    touch-action:none; overscroll-behavior:none; }
+  canvas#game { position:fixed; inset:0; width:100vw; height:100vh; display:block; image-rendering:pixelated; }
+  .hidden { display:none !important; }
+  button { font-family:inherit; color:inherit; cursor:pointer; }
+
+  /* ---------- 화면(시작·로그인·방법) ---------- */
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:30;
+    background:radial-gradient(ellipse at 30% 20%, #3a2f5a 0%, #1a1526 60%, #0e0c15 100%); }
+  .screen.dim { background:rgba(8,6,14,.72); }
+  .card { background:var(--panel); border:3px solid var(--line); border-radius:14px; padding:28px 34px;
+    box-shadow:0 0 0 3px #0e0b16, 0 12px 40px rgba(0,0,0,.6); max-width:min(92vw,720px); }
+  .pbtn { display:block; width:100%; margin:12px 0 0; padding:14px 18px; font-size:22px; border-radius:10px;
+    background:linear-gradient(#ffcf5a,#e09a2a); color:#2a1606; border:3px solid #6a3a10; box-shadow:0 4px 0 #6a3a10; }
+  .pbtn:active { transform:translateY(3px); box-shadow:0 1px 0 #6a3a10; }
+  .pbtn.sub { background:linear-gradient(#8f84b8,#5d5285); color:#fff; border-color:#2f2750; box-shadow:0 4px 0 #2f2750; }
+
+  #title .wrap { display:flex; gap:36px; align-items:center; padding:20px; }
+  #title .art { width:min(34vw,330px); aspect-ratio:520/614; border-radius:14px; border:4px solid #0e0b16;
+    background:url(assets/hero.webp) center/cover; image-rendering:pixelated;
+    box-shadow:0 0 0 3px var(--line), 0 18px 50px rgba(0,0,0,.6); }
+  #title h1 { margin:0 0 6px; font-size:clamp(34px,5.4vw,58px); color:var(--gold);
+    text-shadow:3px 3px 0 #6a2a10, 6px 6px 0 #0e0b16; letter-spacing:2px; line-height:1.2; }
+  #title .sub { margin:0 0 18px; font-size:17px; opacity:.85; line-height:1.6; }
+  #title .credit { margin-top:18px; font-size:13px; opacity:.6; line-height:1.6; }
+
+  #login h2, #howto h2, #menu h2 { margin:0 0 16px; color:var(--gold); font-size:28px; }
+  .field { margin:12px 0; }
+  .field label { display:block; font-size:16px; margin-bottom:6px; opacity:.9; }
+  .field input { width:100%; padding:12px 14px; font-size:24px; font-family:inherit; border-radius:8px;
+    border:3px solid var(--line); background:#0f0c18; color:#fff; outline:none; user-select:text; -webkit-user-select:text; }
+  .field input:focus { border-color:var(--gold); }
+  #loginMsg { min-height:24px; margin-top:10px; font-size:16px; color:#ff9a8a; line-height:1.5; }
+  #loginMsg.ok { color:#9cf0a0; }
+  .row2 { display:flex; gap:12px; } .row2 .pbtn { flex:1; }
+
+  #howto .card { max-width:min(94vw,820px); }
+  .howgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px 26px; font-size:17px; line-height:1.55; }
+  .howgrid b { color:var(--gold); }
+  .howgrid .full { grid-column:1/-1; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #hudLeft { position:absolute; left:14px; top:14px; display:flex; flex-direction:column; gap:8px; }
+  .mmWrap { position:relative; width:200px; height:150px; border:3px solid #0e0b16; border-radius:8px; overflow:hidden;
+    box-shadow:0 0 0 2px var(--line); background:#1d3a1d; }
+  #minimap { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  #areaName { position:absolute; left:0; right:0; bottom:0; padding:3px 6px; font-size:13px; background:rgba(0,0,0,.55); }
+  #stats { width:200px; background:var(--panel); border:2px solid var(--line); border-radius:8px; padding:8px 10px; }
+  #heroName { font-size:16px; color:var(--gold); margin-bottom:6px; }
+  .bar { display:flex; align-items:center; gap:6px; margin:4px 0; font-size:12px; }
+  .bar .lbl { width:52px; }
+  .track { flex:1; height:12px; background:#2a2236; border:2px solid #0e0b16; border-radius:4px; overflow:hidden; }
+  .fill { height:100%; width:100%; transition:width .12s; }
+  .fill.hp { background:linear-gradient(#ff7a6a,#d23a3a); }
+  .fill.st { background:linear-gradient(#ffe27a,#e0a52a); }
+  .fill.st.tired { background:linear-gradient(#9a9a9a,#666); animation:blink .5s infinite; }
+  @keyframes blink { 50% { opacity:.45; } }
+  #saveMsg { font-size:12px; min-height:16px; margin-top:4px; color:#9cf0a0; opacity:0; transition:opacity .4s; }
+  #saveMsg.show { opacity:1; }
+  #hudRight { position:absolute; right:14px; top:14px; display:flex; gap:8px; align-items:flex-start; }
+  #clock, #kills { background:var(--panel); border:2px solid var(--line); border-radius:8px; padding:8px 12px; font-size:15px; }
+  #menuBtn { pointer-events:auto; width:52px; height:44px; font-size:22px; border-radius:8px; border:2px solid var(--line);
+    background:var(--panel); }
+
+  /* ---------- 조작 ---------- */
+  #controls { position:fixed; inset:0; z-index:11; pointer-events:none; }
+  #joyZone { position:absolute; left:0; bottom:0; width:45vw; height:62vh; pointer-events:auto; touch-action:none; }
+  #joyBase { position:absolute; left:44px; bottom:44px; width:176px; height:176px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.10), rgba(255,255,255,.04)); border:4px solid rgba(255,255,255,.35); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:78px; height:78px; margin:-39px 0 0 -39px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff, #c9c2dd); border:3px solid #3a3150; opacity:.9; }
+  .act { position:absolute; pointer-events:auto; touch-action:none; border-radius:50%; border:4px solid rgba(20,14,30,.85);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:#fff;
+    text-shadow:1px 1px 0 #000; box-shadow:0 5px 0 rgba(0,0,0,.45); }
+  .act svg { width:46%; height:46%; }
+  .act.down { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.45); filter:brightness(1.2); }
+  #btnJump { right:34px; bottom:34px; width:118px; height:118px; background:radial-gradient(circle at 35% 30%, #7fd0ff, #2a7ac0); }
+  #btnAtk { right:170px; bottom:92px; width:100px; height:100px; background:radial-gradient(circle at 35% 30%, #ff9a8a, #c03a3a); }
+  #btnSkill { right:70px; bottom:172px; width:94px; height:94px;
+    background:conic-gradient(#fff6 calc(var(--c,0)*1turn), transparent 0), radial-gradient(circle at 35% 30%, #c9a0ff, #6a3ac0); }
+  .act.off { filter:grayscale(.85) brightness(.7); }
+
+  #toast { position:fixed; left:50%; top:16%; transform:translateX(-50%); z-index:20; pointer-events:none;
+    background:var(--panel); border:2px solid var(--line); border-radius:10px; padding:10px 18px; font-size:19px;
+    opacity:0; transition:opacity .35s; white-space:nowrap; }
+  #toast.show { opacity:1; }
+  #banner { position:fixed; left:0; right:0; top:34%; text-align:center; z-index:19; pointer-events:none; font-size:clamp(34px,6vw,64px);
+    color:var(--gold); text-shadow:3px 3px 0 #6a2a10, 6px 6px 0 #0e0b16; opacity:0; transition:opacity .8s; }
+  #banner.show { opacity:1; }
+
+  #dialog { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); width:min(70vw,760px); z-index:25;
+    background:rgba(16,12,26,.93); border:3px solid var(--gold); border-radius:12px; padding:18px 22px 26px; font-size:21px; line-height:1.6;
+    box-shadow:0 0 0 3px #0e0b16; }
+  #dialog .dlgNext { position:absolute; right:16px; bottom:6px; font-size:15px; color:var(--gold); animation:blink 1s infinite; }
+
+  #gameover h2 { font-size:clamp(44px,8vw,80px); color:#ff6a5a; margin:0 0 6px; text-shadow:4px 4px 0 #3a0a0a; text-align:center; }
+  #gameover p { text-align:center; font-size:17px; opacity:.85; }
+
+  #rotate { position:fixed; inset:0; z-index:99; background:#14121c; display:none; align-items:center; justify-content:center;
+    text-align:center; font-size:24px; line-height:1.7; padding:30px; }
+  @media (orientation: portrait) { #rotate { display:flex; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudLeft">
+    <div class="mmWrap"><canvas id="minimap"></canvas><div id="areaName">시작 마을</div></div>
+    <div id="stats">
+      <div id="heroName"></div>
+      <div class="bar"><span class="lbl">HP</span><div class="track"><div id="hpFill" class="fill hp"></div></div></div>
+      <div class="bar"><span class="lbl">스태미나</span><div class="track"><div id="stFill" class="fill st"></div></div></div>
+      <div id="saveMsg"></div>
+    </div>
+  </div>
+  <div id="hudRight">
+    <div id="clock"></div>
+    <div id="kills"></div>
+    <button id="menuBtn" aria-label="메뉴">☰</button>
+  </div>
+</div>
+
+<div id="controls" class="hidden">
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <button id="btnSkill" class="act" aria-label="검기">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 4c7 2 10 8 8 16"/><path d="M10 4c5 3 6 8 5 12"/></svg>
+    <span>검기</span>
+  </button>
+  <button id="btnAtk" class="act" aria-label="공격">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M19 3 9 13"/><path d="m6 12 6 6"/><path d="m4 20 4-4"/><path d="M19 3h2v2"/></svg>
+    <span>공격</span>
+  </button>
+  <button id="btnJump" class="act" aria-label="점프">
+    <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 4 12h5v8h6v-8h5z"/></svg>
+    <span>점프</span>
+  </button>
+</div>
+
+<div id="toast"></div>
+<div id="banner"></div>
+<div id="dialog" class="hidden"><div id="dlgText"></div><div class="dlgNext">▼ 눌러서 계속</div></div>
+
+<!-- 시작 화면 -->
+<div id="title" class="screen">
+  <div class="wrap">
+    <div class="art" role="img" aria-label="주인공"></div>
+    <div class="card" style="min-width:330px">
+      <h1 id="titleText">???의 전설</h1>
+      <p class="sub">드래곤이 위협하는 세계를 구하는 모험.<br>주인공 이름을 정하면 그 이름이 제목이 돼요.</p>
+      <button id="startBtn" class="pbtn">시작하기</button>
+      <button id="howBtn" class="pbtn sub">방법 보기</button>
+      <div class="credit">기획: 안매버 팀 (변준형 · 박성준)<br>제작 도움: 푸르이든 · <span id="verText"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 로그인 -->
+<div id="login" class="screen hidden">
+  <div class="card" style="width:min(92vw,480px)">
+    <h2>주인공 정하기</h2>
+    <div class="field"><label for="nameIn">주인공 이름 (한글·영어·숫자 8자까지)</label>
+      <input id="nameIn" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><label for="pinIn">비밀번호 4자리 (숫자)</label>
+      <input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <div id="loginMsg"></div>
+    <div id="loginBtns" class="row2">
+      <button id="loginBack" class="pbtn sub">뒤로</button>
+      <button id="loginGo" class="pbtn">모험 시작</button>
+    </div>
+    <div id="newBtns" class="row2 hidden">
+      <button id="newNo" class="pbtn sub">다시 쓰기</button>
+      <button id="newYes" class="pbtn">새로 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- 방법 보기 -->
+<div id="howto" class="screen hidden">
+  <div class="card">
+    <h2>게임 방법</h2>
+    <div class="howgrid">
+      <div><b>조이스틱 (왼쪽 아래)</b><br>엄지로 밀어서 사방으로 움직여요.</div>
+      <div><b>공격 (빨간 버튼)</b><br>칼을 휘둘러 앞의 적을 베요.</div>
+      <div><b>점프 (파란 버튼)</b><br>뛰어오른 동안에는 적에게 맞지 않아요.</div>
+      <div><b>검기 (보라 버튼)</b><br>꾹 눌러 기를 모았다가 떼면 검기가 날아가요. 오래 모을수록 세요.</div>
+      <div><b>HP</b><br>0이 되면 게임 오버. 마을 안에 있으면 조금씩 차요.</div>
+      <div><b>스태미나</b><br>공격·점프·검기에 써요. 다 떨어지면 다시 꽉 찰 때까지 느려져요.</div>
+      <div class="full"><b>낮과 밤</b> 4분마다 낮과 밤이 바뀌고, 사이에 노을과 새벽이 있어요. 밤에는 더 센 파란 슬라임이 나와요.</div>
+      <div class="full"><b>저장</b> 이름과 비밀번호 4자리로 저장돼요. 마을 안에서 자동 저장되고, 다른 태블릿에서도 이어 할 수 있어요.</div>
+      <div class="full" style="opacity:.75">키보드로 할 때: 방향키/WASD 이동 · J 공격 · K 또는 Space 점프 · L 검기(꾹)</div>
+    </div>
+    <button id="howClose" class="pbtn">알겠어요</button>
+  </div>
+</div>
+
+<!-- 메뉴 -->
+<div id="menu" class="screen dim hidden">
+  <div class="card" style="width:min(92vw,420px)">
+    <h2>메뉴</h2>
+    <button id="mResume" class="pbtn">계속하기</button>
+    <button id="mSave" class="pbtn sub">지금 저장하기</button>
+    <button id="mHow" class="pbtn sub">방법 보기</button>
+    <button id="mSound" class="pbtn sub">소리: 켜짐</button>
+    <button id="mExit" class="pbtn sub">저장하고 나가기</button>
+    <div class="credit" style="margin-top:14px;font-size:13px;opacity:.6" id="menuVer"></div>
+  </div>
+</div>
+
+<!-- 게임 오버 -->
+<div id="gameover" class="screen dim hidden">
+  <div class="card" style="width:min(92vw,460px)">
+    <h2>게임 오버</h2>
+    <p>마지막으로 저장된 곳에서 다시 시작해요.</p>
+    <button id="goContinue" class="pbtn">이어서 하기</button>
+  </div>
+</div>
+
+<div id="loading" class="screen dim hidden"><div class="card">불러오는 중…</div></div>
+<div id="rotate">태블릿을 가로로 돌려 주세요 ↻</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
