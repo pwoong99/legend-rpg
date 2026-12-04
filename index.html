@@ -111,7 +111,16 @@
 
   #rotate { position:fixed; inset:0; z-index:99; background:#14121c; display:none; align-items:center; justify-content:center;
     text-align:center; font-size:24px; line-height:1.7; padding:30px; }
-  @media (orientation: portrait) { #rotate { display:flex; } }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display:flex; } }
+
+  /* ---------- 키보드(PC·노트북) ---------- */
+  #keyHelp { position:fixed; right:14px; bottom:14px; z-index:11; display:none; pointer-events:none;
+    background:var(--panel); border:2px solid var(--line); border-radius:10px; padding:10px 14px; font-size:15px; line-height:1.9; }
+  #keyHelp kbd { display:inline-block; min-width:26px; padding:0 6px; margin:0 2px; text-align:center; border-radius:5px;
+    background:#f4ead2; color:#2a1606; border-bottom:3px solid #9a8a6a; font-family:inherit; font-size:13px; line-height:1.6; }
+  body.kbd #joyZone, body.kbd .act { display:none; }
+  body.kbd #controls:not(.hidden) ~ #keyHelp { display:block; }
+  .hint { opacity:.6; font-size:14px; margin-top:10px; text-align:center; }
 </style>
 </head>
 <body>
@@ -151,6 +160,12 @@
   </button>
 </div>
 
+<div id="keyHelp">
+  이동 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 <kbd>←↑↓→</kbd><br>
+  공격 <kbd>J</kbd> · 점프 <kbd>K</kbd>/<kbd>Space</kbd> · 검기 <kbd>L</kbd> 꾹<br>
+  대화 넘기기 <kbd>Enter</kbd> · 메뉴 <kbd>Esc</kbd>
+</div>
+
 <div id="toast"></div>
 <div id="banner"></div>
 <div id="dialog" class="hidden"><div id="dlgText"></div><div class="dlgNext">▼ 눌러서 계속</div></div>
@@ -164,6 +179,7 @@
       <p class="sub">드래곤이 위협하는 세계를 구하는 모험.<br>주인공 이름을 정하면 그 이름이 제목이 돼요.</p>
       <button id="startBtn" class="pbtn">시작하기</button>
       <button id="howBtn" class="pbtn sub">방법 보기</button>
+      <div class="hint">PC에서는 Enter로 시작</div>
       <div class="credit">기획: 안매버 팀 (변준형 · 박성준)<br>제작 도움: 푸르이든 · <span id="verText"></span></div>
     </div>
   </div>
@@ -202,7 +218,7 @@
       <div><b>스태미나</b><br>공격·점프·검기에 써요. 다 떨어지면 다시 꽉 찰 때까지 느려져요.</div>
       <div class="full"><b>낮과 밤</b> 4분마다 낮과 밤이 바뀌고, 사이에 노을과 새벽이 있어요. 밤에는 더 센 파란 슬라임이 나와요.</div>
       <div class="full"><b>저장</b> 이름과 비밀번호 4자리로 저장돼요. 마을 안에서 자동 저장되고, 다른 태블릿에서도 이어 할 수 있어요.</div>
-      <div class="full" style="opacity:.75">키보드로 할 때: 방향키/WASD 이동 · J 공격 · K 또는 Space 점프 · L 검기(꾹)</div>
+      <div class="full"><b>PC·노트북</b> 방향키 또는 WASD 이동 · J 공격 · K 또는 Space 점프 · L 꾹 눌러 검기 · Enter 대화 넘기기 · Esc 메뉴</div>
     </div>
     <button id="howClose" class="pbtn">알겠어요</button>
   </div>
@@ -216,6 +232,7 @@
     <button id="mSave" class="pbtn sub">지금 저장하기</button>
     <button id="mHow" class="pbtn sub">방법 보기</button>
     <button id="mSound" class="pbtn sub">소리: 켜짐</button>
+    <button id="mPad" class="pbtn sub">화면 버튼: 보이기</button>
     <button id="mExit" class="pbtn sub">저장하고 나가기</button>
     <div class="credit" style="margin-top:14px;font-size:13px;opacity:.6" id="menuVer"></div>
   </div>

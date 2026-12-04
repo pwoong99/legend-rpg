@@ -4,7 +4,7 @@
  */
 'use strict';
 (function () {
-  const VERSION = 'v1.0';
+  const VERSION = 'v1.01';
   const $ = (s) => document.querySelector(s);
 
   // ================================================================
@@ -463,17 +463,38 @@
   bindBtn($('#btnAtk'), 'atk'); bindBtn($('#btnJump'), 'jump'); bindBtn($('#btnSkill'), 'skill');
 
   const KEYMAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+  // ---------- PC·노트북(키보드) / 태블릿(터치) 모드 ----------
+  let padPref = null;   // null: 자동, 'show' | 'hide': 메뉴에서 고른 값
+  try { padPref = localStorage.getItem('legendRpg_pad'); } catch (e) { /* 무시 */ }
+  function setKbdMode(on) { document.body.classList.toggle('kbd', padPref === 'hide' ? true : padPref === 'show' ? false : on); }
+  setKbdMode(window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && padPref == null) setKbdMode(false); }, true);
+
+  const visible = (id) => !$(id).classList.contains('hidden');
   window.addEventListener('keydown', (e) => {
     if (e.target && e.target.tagName === 'INPUT') return;
     ensureAudio();
-    if (KEYMAP[e.code]) { input.keys.add(KEYMAP[e.code]); e.preventDefault(); }
+    if (padPref == null && !e.repeat) setKbdMode(true);
+    if (KEYMAP[e.code] || e.code === 'Space') e.preventDefault();
+    if (KEYMAP[e.code]) input.keys.add(KEYMAP[e.code]);
     if (e.repeat) return;
-    if (e.code === 'KeyJ' || e.code === 'KeyZ') { input.atkEdge = true; }
-    if (e.code === 'KeyK' || e.code === 'Space') { input.jumpEdge = true; e.preventDefault(); }
+    const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    // 화면(시작·메뉴·게임 오버)에서의 키
+    if (visible('#howto')) { if (enter || e.code === 'Escape') $('#howClose').click(); return; }
+    if (state === 'title' && visible('#title')) { if (enter) $('#startBtn').click(); return; }
+    if (state === 'menu') { if (e.code === 'Escape') $('#mResume').click(); return; }
+    if (state === 'over') { if (enter || e.code === 'Space') $('#goContinue').click(); return; }
+    if (state !== 'play') return;
+    if (dialog.open) {
+      if (enter || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyK') advanceDialog();
+      return;
+    }
+    if (e.code === 'KeyJ' || e.code === 'KeyZ') input.atkEdge = true;
+    if (e.code === 'KeyK' || e.code === 'Space') input.jumpEdge = true;
     if (e.code === 'KeyL' || e.code === 'KeyX') input.skillKey = true;
-    if (e.code === 'Escape' && state === 'play') openMenu();
-    if ((e.code === 'Enter' || e.code === 'Space') && dialog.open) advanceDialog();
+    if (e.code === 'Escape') openMenu();
   });
+  window.addEventListener('blur', () => { input.keys.clear(); input.skillKey = false; });
   window.addEventListener('keyup', (e) => {
     if (KEYMAP[e.code]) input.keys.delete(KEYMAP[e.code]);
     if (e.code === 'KeyL' || e.code === 'KeyX') input.skillKey = false;
@@ -1080,11 +1101,18 @@
     if (state !== 'play') return;
     state = 'menu'; show('#menu');
     $('#mSound').textContent = '소리: ' + (soundOn ? '켜짐' : '꺼짐');
+    padLabel();
   }
   $('#menuBtn').addEventListener('click', openMenu);
   $('#mResume').addEventListener('click', () => { hide('#menu'); state = 'play'; });
   $('#mSave').addEventListener('click', () => { saveGame(false); hide('#menu'); state = 'play'; });
   $('#mHow').addEventListener('click', () => { show('#howto'); });
+  function padLabel() { $('#mPad').textContent = '화면 버튼: ' + (document.body.classList.contains('kbd') ? '숨김 (키보드)' : '보이기'); }
+  $('#mPad').addEventListener('click', () => {
+    padPref = document.body.classList.contains('kbd') ? 'show' : 'hide';
+    try { localStorage.setItem('legendRpg_pad', padPref); } catch (e) { /* 무시 */ }
+    setKbdMode(); padLabel();
+  });
   $('#mSound').addEventListener('click', () => {
     soundOn = !soundOn; try { localStorage.setItem('legendRpg_sound', soundOn ? 'on' : 'off'); } catch (e) { /* 무시 */ }
     $('#mSound').textContent = '소리: ' + (soundOn ? '켜짐' : '꺼짐');
@@ -1098,7 +1126,10 @@
 
   $('#startBtn').addEventListener('click', () => {
     ensureAudio();
-    try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* 무시 */ }
+    // 태블릿에서만 전체 화면 (PC에서는 창 그대로)
+    if (!document.body.classList.contains('kbd')) {
+      try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* 무시 */ }
+    }
     hide('#title'); show('#login'); resetLogin();
     if (player.name) $('#nameIn').value = player.name;
     setTimeout(() => $('#nameIn').focus(), 50);
