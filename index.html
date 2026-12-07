@@ -72,6 +72,9 @@
   #saveMsg.show { opacity:1; }
   #hudRight { position:absolute; right:14px; top:14px; display:flex; gap:8px; align-items:flex-start; }
   #clock, #kills { background:var(--panel); border:2px solid var(--line); border-radius:8px; padding:8px 12px; font-size:15px; }
+  #goldBox { background:var(--panel); border:2px solid var(--line); border-radius:8px; padding:8px 12px; font-size:15px; color:var(--gold); }
+  #bagBtn { pointer-events:auto; width:52px; height:44px; font-size:22px; border-radius:8px; border:2px solid var(--line); background:var(--panel); }
+  #weaponTxt { font-size:12px; opacity:.85; margin-top:4px; }
   #menuBtn { pointer-events:auto; width:52px; height:44px; font-size:22px; border-radius:8px; border:2px solid var(--line);
     background:var(--panel); }
 
@@ -82,14 +85,16 @@
     background:radial-gradient(circle, rgba(255,255,255,.10), rgba(255,255,255,.04)); border:4px solid rgba(255,255,255,.35); }
   #joyKnob { position:absolute; left:50%; top:50%; width:78px; height:78px; margin:-39px 0 0 -39px; border-radius:50%;
     background:radial-gradient(circle at 35% 30%, #fff, #c9c2dd); border:3px solid #3a3150; opacity:.9; }
+  .act { font-size:12px !important; }
   .act { position:absolute; pointer-events:auto; touch-action:none; border-radius:50%; border:4px solid rgba(20,14,30,.85);
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:#fff;
     text-shadow:1px 1px 0 #000; box-shadow:0 5px 0 rgba(0,0,0,.45); }
   .act svg { width:46%; height:46%; }
   .act.down { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.45); filter:brightness(1.2); }
-  #btnJump { right:34px; bottom:34px; width:118px; height:118px; background:radial-gradient(circle at 35% 30%, #7fd0ff, #2a7ac0); }
-  #btnAtk { right:170px; bottom:92px; width:100px; height:100px; background:radial-gradient(circle at 35% 30%, #ff9a8a, #c03a3a); }
-  #btnSkill { right:70px; bottom:172px; width:94px; height:94px;
+  #btnJump { right:16px; bottom:16px; width:86px; height:86px; background:radial-gradient(circle at 35% 30%, #7fd0ff, #2a7ac0); }
+  #btnAtk { right:112px; bottom:30px; width:74px; height:74px; background:radial-gradient(circle at 35% 30%, #ff9a8a, #c03a3a); }
+  #btnAtk.talk { background:radial-gradient(circle at 35% 30%, #ffe08a, #d09a2a); }
+  #btnSkill { right:34px; bottom:112px; width:68px; height:68px;
     background:conic-gradient(#fff6 calc(var(--c,0)*1turn), transparent 0), radial-gradient(circle at 35% 30%, #c9a0ff, #6a3ac0); }
   .act.off { filter:grayscale(.85) brightness(.7); }
 
@@ -108,6 +113,25 @@
 
   #gameover h2 { font-size:clamp(44px,8vw,80px); color:#ff6a5a; margin:0 0 6px; text-shadow:4px 4px 0 #3a0a0a; text-align:center; }
   #gameover p { text-align:center; font-size:17px; opacity:.85; }
+
+  /* ---------- 가방·상점·요리 ---------- */
+  .wide { width:min(94vw,760px); max-height:88vh; display:flex; flex-direction:column; }
+  .phead { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+  .phead h2 { margin:0 !important; flex:1; }
+  .xbtn { width:46px; height:42px; font-size:20px; border-radius:8px; border:2px solid var(--line); background:#2a2236; }
+  .tabs { display:flex; gap:8px; margin-bottom:10px; }
+  .tabs button { flex:1; padding:10px; font-size:18px; border-radius:8px; border:2px solid var(--line); background:#2a2236; }
+  .tabs button.on { background:var(--gold); color:#2a1606; border-color:#6a3a10; }
+  .grid { overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; padding:2px; min-height:120px; }
+  .item { background:#1a1526; border:2px solid #3a3150; border-radius:10px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
+  .item.eq { border-color:var(--gold); box-shadow:0 0 0 2px #6a3a10 inset; }
+  .item img { width:48px; height:48px; image-rendering:pixelated; }
+  .item .nm { font-size:15px; }
+  .item .ds { font-size:12px; opacity:.75; line-height:1.4; min-height:17px; }
+  .item button { margin-top:4px; padding:6px 14px; font-size:14px; border-radius:6px; border:2px solid #6a3a10; background:linear-gradient(#ffcf5a,#e09a2a); color:#2a1606; }
+  .item button:disabled { filter:grayscale(1); opacity:.5; }
+  .empty { grid-column:1/-1; text-align:center; opacity:.6; padding:30px 0; font-size:16px; line-height:1.7; }
+  .pnote { font-size:13px; opacity:.7; margin-top:8px; }
 
   #rotate { position:fixed; inset:0; z-index:99; background:#14121c; display:none; align-items:center; justify-content:center;
     text-align:center; font-size:24px; line-height:1.7; padding:30px; }
@@ -134,12 +158,15 @@
       <div id="heroName"></div>
       <div class="bar"><span class="lbl">HP</span><div class="track"><div id="hpFill" class="fill hp"></div></div></div>
       <div class="bar"><span class="lbl">스태미나</span><div class="track"><div id="stFill" class="fill st"></div></div></div>
+      <div id="weaponTxt"></div>
       <div id="saveMsg"></div>
     </div>
   </div>
   <div id="hudRight">
     <div id="clock"></div>
     <div id="kills"></div>
+    <div id="goldBox">💰 0</div>
+    <button id="bagBtn" aria-label="가방">🎒</button>
     <button id="menuBtn" aria-label="메뉴">☰</button>
   </div>
 </div>
@@ -163,7 +190,7 @@
 <div id="keyHelp">
   이동 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 <kbd>←↑↓→</kbd><br>
   공격 <kbd>J</kbd> · 점프 <kbd>K</kbd>/<kbd>Space</kbd> · 검기 <kbd>L</kbd> 꾹<br>
-  대화 넘기기 <kbd>Enter</kbd> · 메뉴 <kbd>Esc</kbd>
+  대화·들어가기 <kbd>J</kbd> · 가방 <kbd>I</kbd> · 메뉴 <kbd>Esc</kbd>
 </div>
 
 <div id="toast"></div>
@@ -211,11 +238,14 @@
     <h2>게임 방법</h2>
     <div class="howgrid">
       <div><b>조이스틱 (왼쪽 아래)</b><br>엄지로 밀어서 사방으로 움직여요.</div>
-      <div><b>공격 (빨간 버튼)</b><br>칼을 휘둘러 앞의 적을 베요.</div>
+      <div><b>공격 (빨간 버튼)</b><br>칼을 휘둘러 앞의 적을 베요. 사람 앞에서는 노란 '대화' 버튼이 돼요.</div>
       <div><b>점프 (파란 버튼)</b><br>뛰어오른 동안에는 적에게 맞지 않아요.</div>
-      <div><b>검기 (보라 버튼)</b><br>꾹 눌러 기를 모았다가 떼면 검기가 날아가요. 오래 모을수록 세요.</div>
-      <div><b>HP</b><br>0이 되면 게임 오버. 마을 안에 있으면 조금씩 차요.</div>
-      <div><b>스태미나</b><br>공격·점프·검기에 써요. 다 떨어지면 다시 꽉 찰 때까지 느려져요.</div>
+      <div><b>검기 (보라 버튼)</b><br>꾹 눌러 기를 모았다가 떼면 검기가 날아가요. 기를 모을 때 스태미나를 써요.</div>
+      <div><b>HP</b><br>0이 되면 게임 오버. 마을 안에 있으면 조금씩 차고, 음식을 먹으면 바로 차요.</div>
+      <div><b>스태미나</b><br>검기를 모을 때만 줄어요. 다 떨어지면 다시 꽉 찰 때까지 느려져요.</div>
+      <div><b>가방 🎒</b><br>무기·재료·음식 칸. 무기 칸에서 고르면 장착돼요.</div>
+      <div class="full"><b>마을</b> 문 앞에서 위로 걸어가면 집에 들어가요. 이장님·대장장이·식당 아주머니와 이야기하고, 빈 집의 냄비로 요리, 침대에서 쉴 수 있어요.</div>
+      <div class="full"><b>들판</b> 슬라임은 돈과 젤리, 가끔 초급 무기를 떨어뜨려요. 약초·버섯·돌멩이·나뭇가지는 위로 지나가면 주워요.</div>
       <div class="full"><b>낮과 밤</b> 4분마다 낮과 밤이 바뀌고, 사이에 노을과 새벽이 있어요. 밤에는 더 센 파란 슬라임이 나와요.</div>
       <div class="full"><b>저장</b> 이름과 비밀번호 4자리로 저장돼요. 마을 안에서 자동 저장되고, 다른 태블릿에서도 이어 할 수 있어요.</div>
       <div class="full"><b>PC·노트북</b> 방향키 또는 WASD 이동 · J 공격 · K 또는 Space 점프 · L 꾹 눌러 검기 · Enter 대화 넘기기 · Esc 메뉴</div>
@@ -235,6 +265,24 @@
     <button id="mPad" class="pbtn sub">화면 버튼: 보이기</button>
     <button id="mExit" class="pbtn sub">저장하고 나가기</button>
     <div class="credit" style="margin-top:14px;font-size:13px;opacity:.6" id="menuVer"></div>
+  </div>
+</div>
+
+<!-- 가방 -->
+<div id="inv" class="screen dim hidden">
+  <div class="card wide">
+    <div class="phead"><h2>가방</h2><div id="invGold" style="color:var(--gold)"></div><button class="xbtn" id="invClose">✕</button></div>
+    <div class="tabs"><button data-tab="weapon" class="on">무기</button><button data-tab="mat">재료</button><button data-tab="food">음식</button></div>
+    <div class="grid" id="invGrid"></div>
+  </div>
+</div>
+
+<!-- 상점·요리 -->
+<div id="panel" class="screen dim hidden">
+  <div class="card wide">
+    <div class="phead"><h2 id="panelTitle"></h2><div id="panelGold" style="color:var(--gold)"></div><button class="xbtn" id="panelClose">✕</button></div>
+    <div class="grid" id="panelGrid"></div>
+    <div class="pnote" id="panelNote"></div>
   </div>
 </div>
 
