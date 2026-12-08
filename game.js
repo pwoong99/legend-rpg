@@ -7,6 +7,7 @@
 (function () {
   /* 버전 기록: 작은 수정은 +0.01, 큰 변화는 +0.1. 맨 위가 현재 버전 (major: true = 큰 변화) */
   const VERSION_HISTORY = [
+    { v: '1.32', date: '2026-12-08', major: true, text: '제미나이로 만든 고화질 도트 그림으로 바꿈: 주인공 4방향 걷기·공격 동작, 이장님·부인·대장장이·식당 아주머니·전직사, 중세 기사·붉은 기사단장, 슬라임 3종, 아이템 18개, 나무·바위·우물·통·표지판·횃불·이동기·포탈, 마을 집·오두막' },
     { v: '1.22', date: '2026-12-08', text: '버전을 누르면 날짜와 함께 변경 기록을 볼 수 있게 함' },
     { v: '1.21', date: '2026-12-08', major: true, text: '이야기 미션 추가: 슬라임 5마리 → 밤의 거대 슬라임과 크리스탈 → 이동기 수리·나무꾼의 도끼 → 남쪽 숲 나무 베기 → 오두막 전직사(검사·궁수·마법사·네크로맨서) → 기사단의 던전(기사 무리 2분, 붉은 기사단장) → 전직 → 카카리코 마을로. 직업별 스킬, 네크로맨서 동료, 검기 방향 점선 화살표' },
     { v: '1.11', date: '2026-12-07', major: true, text: '이장님 등장, 집 4채 안에 들어가기(대장간·식당 상점, 빈 집 침대·요리), 슬라임 전리품(돈·젤리·초급 무기), 들판 채집, 가방(무기·재료·음식), 뒤돌아 공격할 때 검이 몸 뒤로, 버튼 작게, 스태미나는 검기 모을 때만' },
@@ -288,8 +289,11 @@
     if (!isW(t(x, y + 1))) { g.fillStyle = '#8c7a58'; g.fillRect(px, py + 15, 16, 1); }
   }
 
+  const TILE_ART = { [T.TREE]: ['tree', 16], [T.CTREE]: ['ctree', 16], [T.ROCK]: ['rock', 15], [T.WELL]: ['well', 16], [T.BARREL]: ['barrel', 15], [T.SIGN]: ['sign', 16] };
   function drawTop(S, g, tt, px, py, r, x, y) {
     const t = (xx, yy) => gT(S, xx, yy);
+    const ta = TILE_ART[tt];
+    if (ta && ART[ta[0]]) { drawArt(g, ART[ta[0]], px + 8, py + ta[1]); return; }
     switch (tt) {
       case T.TREE: {
         g.fillStyle = '#6b4423'; g.fillRect(px + 7, py + 11, 2, 5);
@@ -401,7 +405,10 @@
           }
           g.fillStyle = '#4a445a'; g.fillRect(px, py + 4, 16, 1);
         }
-        if (tt === T.TORCH) {
+        if (tt === T.TORCH && ART.torch) {
+          drawArt(g, ART.torch, px + 8, py + 15);
+          S.lights.push({ x: px + 8, y: py + 8, r: 46, a: 0.85, warm: true });
+        } else if (tt === T.TORCH) {
           g.fillStyle = '#5a3a1a'; g.fillRect(px + 7, py + 8, 2, 6);
           g.fillStyle = '#ff9a3a'; g.fillRect(px + 6, py + 4, 4, 4);
           g.fillStyle = '#ffe07a'; g.fillRect(px + 7, py + 5, 2, 2);
@@ -488,29 +495,48 @@
 
   const FULL = new Set([T.ROOF, T.WALL, T.WINDOW, T.DOOR, T.IWALL, T.EXIT, T.RUG, T.DWALL, T.GATE, T.TORCH]);
   const BASES = new Set([T.GRASS, T.PATH, T.STONE, T.WATER, T.FLOOR, T.DFLOOR]);
-  function renderTile(S, g, x, y) {
-    const r = rng(x * 7919 + y * 104729 + S.id.length * 31);
-    const t = gT(S, x, y), px = x * TILE, py = y * TILE;
-    if (!FULL.has(t)) drawBase(S, g, BASES.has(t) ? t : S.base[y * S.w + x], px, py, r, x, y);
-    drawTop(S, g, t, px, py, r, x, y);
+  function tileBase(S, g, x, y) {
+    const t = gT(S, x, y), px = x * TILE, py = y * TILE, r = rng(x * 7919 + y * 104729 + S.id.length * 31);
+    if (FULL.has(t)) drawTop(S, g, t, px, py, r, x, y);
+    else drawBase(S, g, BASES.has(t) ? t : S.base[y * S.w + x], px, py, r, x, y);
   }
+  function tileTop(S, g, x, y) {
+    const t = gT(S, x, y);
+    if (!FULL.has(t)) drawTop(S, g, t, x * TILE, y * TILE, rng(x * 7919 + y * 104729 + S.id.length * 31 + 7), x, y);
+  }
+  // 지도는 2배 해상도로 그림 (그림 물건이 선명하게 보이도록)
   function renderScene(S) {
     S.canvas = document.createElement('canvas');
-    S.canvas.width = S.w * TILE; S.canvas.height = S.h * TILE;
+    S.canvas.width = S.w * TILE * 2; S.canvas.height = S.h * TILE * 2;
     const g = S.canvas.getContext('2d');
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
     S.lights = [];
-    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) renderTile(S, g, x, y);
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) tileBase(S, g, x, y);
+    for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) tileTop(S, g, x, y);
+    drawBuildings(S, g);
     if (S === world) S.lights.push({ x: WARP.x, y: WARP.y, r: 44, a: 0.8, warp: true });
+  }
+  function drawBuildings(S, g) {
+    const grass = (x0, y0, x1, y1) => { const r = rng(99); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawBase(S, g, T.GRASS, x * TILE, y * TILE, r, x, y); };
+    if (S === world && ART.house) {
+      for (const h of HOUSES) { grass(h.x, h.y, h.x + 4, h.y + 4); drawArt(g, ART.house, (h.x + 2.5) * TILE, (h.y + 5) * TILE + 1); }
+    }
+    if (S === forest && ART.cabin) { grass(15, 18, 19, 22); drawArt(g, ART.cabin, 17.5 * TILE + 4, 23 * TILE + 2); }
   }
   // 게임 중에 칸 하나를 바꿈 (나무 베기, 문 열기)
   function setLive(S, x, y, t) {
     sT(S, x, y, t);
     const g = S.canvas.getContext('2d'), keep = S.lights.length;
+    const cells = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const xx = x + dx, yy = y + dy;
       if (xx < 0 || yy < 0 || xx >= S.w || yy >= S.h) continue;
-      g.clearRect(xx * TILE, yy * TILE, TILE, TILE); renderTile(S, g, xx, yy);
+      cells.push([xx, yy]); g.clearRect(xx * TILE, yy * TILE, TILE, TILE);
     }
+    for (const [xx, yy] of cells) tileBase(S, g, xx, yy);
+    for (const [xx, yy] of cells) tileTop(S, g, xx, yy);
+    // 아래 줄 나무의 잎이 위 칸까지 올라오므로 한 줄 아래 나무도 다시 그림
+    for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + 2; if (xx >= 0 && yy < S.h && xx < S.w) tileTop(S, g, xx, yy); }
     S.lights.length = keep;
   }
 
@@ -531,6 +557,36 @@
   // ================================================================
   // 4. 캐릭터·아이템 그림
   // ================================================================
+  // 제미나이 그림 (assets/sprites.png). 크기는 월드 픽셀의 2배라서 반으로 줄여 그림
+  const ART = {};
+  function loadArt() {
+    return new Promise((res) => {
+      if (typeof ART_FRAMES === 'undefined') return res(false);
+      const img = new Image();
+      img.onload = () => {
+        for (const k in ART_FRAMES) {
+          const [x, y, w, h, ax, ay] = ART_FRAMES[k];
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+          ART[k] = { c, w, h, ax, ay, white: null };
+        }
+        res(true);
+      };
+      img.onerror = () => res(false);
+      img.src = 'assets/sprites.png?v=' + VERSION;
+    });
+  }
+  const snap = (v) => Math.round(v * 2) / 2;
+  function drawArt(g, a, x, y, sc) {
+    sc = sc || 1;
+    g.drawImage(a.c, snap(x - a.ax / 2 * sc), snap(y - a.ay / 2 * sc), a.w / 2 * sc, a.h / 2 * sc);
+  }
+  function drawArtWhite(g, a, x, y, sc) {
+    sc = sc || 1;
+    if (!a.white) a.white = whiten(a.c);
+    g.drawImage(a.white, snap(x - a.ax / 2 * sc), snap(y - a.ay / 2 * sc), a.w / 2 * sc, a.h / 2 * sc);
+  }
+
   function addOutline(c) {
     const g = c.getContext('2d'); const W = c.width, H = c.height;
     const id = g.getImageData(0, 0, W, H); const a = id.data; const mark = [];
@@ -704,7 +760,8 @@
     }
     for (const id in ICON_DRAW) {
       const size = id === 'gold' ? 8 : 12;
-      iconSpr[id] = makeSprite(size, size, ICON_DRAW[id]);
+      const a = ART['icon_' + id];
+      iconSpr[id] = a ? a.c : makeSprite(size, size, ICON_DRAW[id]);
       iconURL[id] = iconSpr[id].toDataURL();
     }
     nodeSpr.herb = makeSprite(10, 7, (R) => { R(1, 3, 2, 4, '#3f9440'); R(4, 1, 2, 6, '#5ac04a'); R(7, 2, 2, 5, '#4ca83e'); R(4, 0, 2, 1, '#9cf07a'); R(5, 3, 1, 1, '#ffffff'); });
@@ -1758,6 +1815,19 @@
   }
   function drawWarp(time) {
     const x = WARP.x, y = WARP.y;
+    if (ART.warp_fixed) {
+      if (hero.flags.warp) {
+        drawArt(ctx, ART.warp_fixed, x, y + 11);
+        const p = 0.25 + 0.2 * Math.sin(time * 3);
+        ctx.fillStyle = `rgba(140,235,255,${p})`; ctx.beginPath(); ctx.ellipse(x, y, 12, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(150,230,255,${0.12 + 0.08 * Math.sin(time * 5)})`; ctx.fillRect(x - 8, y - 32, 16, 32);
+      } else {
+        drawArt(ctx, ART.warp_broken, x, y + 11);
+        const fl = 0.25 * Math.max(0, Math.sin(time * 7) * Math.sin(time * 2.3));
+        ctx.fillStyle = `rgba(190,140,255,${fl})`; ctx.beginPath(); ctx.ellipse(x, y, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
     if (hero.flags.warp) {   // 고쳐진 이동기
       ctx.fillStyle = '#4a4656'; ctx.beginPath(); ctx.ellipse(x, y, 15, 9, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#8a86a0'; ctx.beginPath(); ctx.ellipse(x, y - 1, 13, 7.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -1786,11 +1856,23 @@
     if (invuln > 0 && Math.floor(time * 20) % 2 === 0) return;
     let f = 0;
     if (hero.moving) f = Math.floor(hero.walkT) % 2 === 0 ? 1 : 2;
-    const spr = heroSpr[hero.dir][f];
     const bob = hero.moving && f ? -0.5 : 0;
-    const sx = Math.round(x - 9), sy = Math.round(y - 23 - hero.z + bob);
-    if (hero.dir === 'side' && hero.flip) { ctx.save(); ctx.translate(sx + 18, sy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore(); }
-    else ctx.drawImage(spr, sx, sy);
+    let sx, sy;
+    const d4 = hero.dir === 'side' ? (hero.flip ? 'left' : 'right') : hero.dir;
+    let art = null;
+    if (ART.hero_walk_down_0) {
+      if (hero.atkT > 0 && !weapon().axe) { const p = 1 - hero.atkT / hero.atkDur; art = ART[`hero_atk_${d4}_${p < 0.3 ? 0 : p < 0.7 ? 1 : 2}`]; }
+      else art = ART[`hero_walk_${d4}_${f}`];
+    }
+    if (art) {
+      drawArt(ctx, art, x, y + 1 - hero.z + bob);
+      sx = Math.round(x - 9); sy = Math.round(y + 1 - hero.z - art.ay / 2);
+    } else {
+      const spr = heroSpr[hero.dir][f];
+      sx = Math.round(x - 9); sy = Math.round(y - 23 - hero.z + bob);
+      if (hero.dir === 'side' && hero.flip) { ctx.save(); ctx.translate(sx + 18, sy); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore(); }
+      else ctx.drawImage(spr, sx, sy);
+    }
     if (hero.tired) {
       ctx.fillStyle = '#9fd8ff';
       const t = (time * 2) % 1;
@@ -1827,6 +1909,7 @@
     const cx = hero.x, cy = hero.y - 9 - hero.z;
     ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - p)})`; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(cx, cy, 5 + w.len, a0, a); ctx.stroke();
+    if (ART.hero_atk_down_0 && !w.axe) return;   // 그림 속 칼을 씀
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
     ctx.fillStyle = '#7a4a1e'; ctx.fillRect(3, -1, 4, 2);
     if (w.axe) {
@@ -1847,6 +1930,19 @@
     const set = slimeSpr[s.kind];
     let spr = set.n;
     if (s.hopT > 0) spr = s.z > 2 ? set.tall : set.n; else if (Math.sin(s.bob * 5) > 0.6) spr = set.wide;
+    const idx = spr === set.wide ? 1 : spr === set.tall ? 2 : 0;
+    const art = ART[s.kind === 'giant' ? `slimeG_giant_${idx}` : `slime_${s.kind}_${idx}`];
+    if (art) {
+      drawArt(ctx, art, s.x, s.y + 1 - s.z * sc);
+      if (s.flash > 0) { ctx.globalAlpha = 0.75; drawArtWhite(ctx, art, s.x, s.y + 1 - s.z * sc); ctx.globalAlpha = 1; }
+      if (s.kind === 'giant') return;
+      const top = Math.round(s.y + 1 - s.z - art.ay / 2);
+      if (s.hp < s.maxHp) {
+        ctx.fillStyle = '#1b1b1b'; ctx.fillRect(Math.round(s.x - 7), top - 4, 14, 2);
+        ctx.fillStyle = '#ff6a5a'; ctx.fillRect(Math.round(s.x - 7), top - 4, Math.max(0, 14 * s.hp / s.maxHp), 2);
+      }
+      return;
+    }
     const w = spr.width * sc, h = spr.height * sc;
     const sx = Math.round(s.x - w / 2), sy = Math.round(s.y - h + sc - s.z * sc);
     ctx.drawImage(spr, sx, sy, w, h);
@@ -1863,12 +1959,21 @@
 
   function drawNpc(a, time) {
     drawShadow(a.x, a.y, 6, 0.3);
+    const art = ART[`npc_${a.npc.spr}_${Math.floor(time * 1.5 + a.x * 0.1) % 2}`];
+    if (art) { drawArt(ctx, art, a.x, a.y + 1); return; }
     const bob = Math.sin(time * 2 + a.x) > 0.7 ? -0.5 : 0;
     ctx.drawImage(npcSpr[a.npc.spr], Math.round(a.x - 9), Math.round(a.y - 23 + bob));
   }
 
   function drawPortal(time) {
     const x = PORTAL.x, y = PORTAL.y;
+    if (ART.portal) {
+      const a = ART.portal, k = 1 + 0.05 * Math.sin(time * 4);
+      ctx.save(); ctx.translate(x, y - 18); ctx.rotate(-time * 1.6); ctx.scale(k * 0.62, k * 0.62);
+      ctx.drawImage(a.c, -a.w / 2, -a.h / 2, a.w, a.h);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = 'rgba(120,80,220,.35)'; ctx.beginPath(); ctx.ellipse(x, y - 12, 11, 17, 0, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 4; i++) {
       ctx.strokeStyle = i % 2 ? 'rgba(140,210,255,.85)' : 'rgba(200,140,255,.85)'; ctx.lineWidth = 1.5;
@@ -1889,24 +1994,39 @@
     }
     drawShadow(f.x, f.y, 6 * sc, 0.32);
     ctx.globalAlpha = f.spawnT > 0 ? Math.max(0.1, 1 - f.spawnT / 0.6) : 1;
-    ctx.drawImage(spr, sx, sy, w, h);
-    if (f.flash > 0) { ctx.globalAlpha = 0.8; ctx.drawImage(npcWhite[f.type], sx, sy, w, h); }
+    let art = null, top = sy;
+    if (ART.knight_walk_0) {
+      const walk = Math.hypot(hero.x - f.x, hero.y - f.y) > 18 ? 1 + (Math.floor(time * 6) % 2) : 0;
+      if (f.type === 'knight') art = ART[f.wind > 0 ? 'knight_atk_0' : f.slashT > 0 ? 'knight_atk_1' : `knight_walk_${walk}`];
+      else art = ART[(f.mode === 'dashPrep' || f.mode === 'dash') ? 'boss_atk_1' : f.mode === 'wavePrep' ? 'boss_atk_2' : (f.wind > 0 || f.slashT > 0) ? 'boss_atk_0' : `boss_walk_${walk}`];
+    }
+    if (art) {
+      drawArt(ctx, art, f.x, f.y + 1);
+      if (f.flash > 0) { ctx.globalAlpha = 0.8; drawArtWhite(ctx, art, f.x, f.y + 1); }
+      top = Math.round(f.y + 1 - art.ay / 2);
+    } else {
+      ctx.drawImage(spr, sx, sy, w, h);
+      if (f.flash > 0) { ctx.globalAlpha = 0.8; ctx.drawImage(npcWhite[f.type], sx, sy, w, h); }
+    }
     ctx.globalAlpha = 1;
-    if (f.wind > 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(f.x - 1), sy - 9, 2, 5); ctx.fillRect(Math.round(f.x - 1), sy - 3, 2, 2); }
+    if (f.wind > 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(f.x - 1), top - 9, 2, 5); ctx.fillRect(Math.round(f.x - 1), top - 3, 2, 2); }
     if (f.slashT > 0) {
       ctx.strokeStyle = `rgba(255,${f.type === 'boss' ? 90 : 220},${f.type === 'boss' ? 70 : 220},${f.slashT * 3})`; ctx.lineWidth = 3 * sc;
       ctx.beginPath(); ctx.arc(f.x, f.y - 8 * sc, 14 * sc, f.slashA - 1.1, f.slashA + 1.1); ctx.stroke();
     }
     if (f.type === 'knight' && f.hp < f.maxHp) {
-      ctx.fillStyle = '#1b1b1b'; ctx.fillRect(Math.round(f.x - 7), sy - 4, 14, 2);
-      ctx.fillStyle = '#ff6a5a'; ctx.fillRect(Math.round(f.x - 7), sy - 4, Math.max(0, 14 * f.hp / f.maxHp), 2);
+      ctx.fillStyle = '#1b1b1b'; ctx.fillRect(Math.round(f.x - 7), top - 4, 14, 2);
+      ctx.fillStyle = '#ff6a5a'; ctx.fillRect(Math.round(f.x - 7), top - 4, Math.max(0, 14 * f.hp / f.maxHp), 2);
     }
   }
   function drawAlly(time) {
     const spr = npcSpr.boss, sc = 1.15, w = spr.width * sc, h = spr.height * sc;
     const sx = Math.round(ally.x - w / 2), sy = Math.round(ally.y - h + 2 + Math.sin(time * 3) * 1.5);
     ctx.fillStyle = 'rgba(160,100,255,.25)'; ctx.beginPath(); ctx.ellipse(ally.x, ally.y, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.78; ctx.drawImage(spr, sx, sy, w, h); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.78;
+    if (ART.boss_walk_0) drawArt(ctx, ART[`boss_walk_${Math.floor(time * 5) % 3}`], ally.x, ally.y + 1 + Math.sin(time * 3) * 1.5, 0.62);
+    else ctx.drawImage(spr, sx, sy, w, h);
+    ctx.globalAlpha = 1;
     if (ally.slashT > 0) { ctx.strokeStyle = `rgba(200,150,255,${ally.slashT * 3})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ally.x, ally.y - 10, 16, ally.slashA - 1.1, ally.slashA + 1.1); ctx.stroke(); }
   }
 
@@ -1946,8 +2066,9 @@
     const spr = iconSpr[d.kind === 'gold' ? 'gold' : d.id];
     drawShadow(d.x, d.y, 3, 0.25);
     const bob = d.z > 0 ? d.z : Math.sin(time * 4 + d.x) * 1.2 + 1.5;
-    const s = d.kind === 'gold' ? 1 : 0.85;
-    ctx.drawImage(spr, Math.round(d.x - spr.width * s / 2), Math.round(d.y - spr.height * s - bob), spr.width * s, spr.height * s);
+    const big = spr.width >= 20, maxd = d.kind === 'gold' ? 8 : 11;
+    const s = big ? maxd / Math.max(spr.width, spr.height) : (d.kind === 'gold' ? 1 : 0.85);
+    ctx.drawImage(spr, snap(d.x - spr.width * s / 2), snap(d.y - spr.height * s - bob), spr.width * s, spr.height * s);
     if (d.kind === 'item' && ITEMS[d.id].cat === 'weapon' && Math.sin(time * 8) > 0.6) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(d.x + 3), Math.round(d.y - 11 - bob), 1, 1); }
   }
 
@@ -1962,10 +2083,16 @@
     ctx.fillStyle = cur === world ? '#163a1a' : '#120c08'; ctx.fillRect(0, 0, W, H);
     ctx.setTransform(SCALE, 0, 0, SCALE, -camX * SCALE, -camY * SCALE);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cur.canvas, 0, 0);
+    ctx.drawImage(cur.canvas, 0, 0, cur.w * TILE, cur.h * TILE);
     if (cur === world) {
       drawWarp(time);
-      for (const n of nodes) if (n.alive) { const s = nodeSpr[n.type]; ctx.drawImage(s, Math.round(n.x - s.width / 2), Math.round(n.y - s.height + 2)); }
+      const NODE_ART = { herb: ['bush', 0.9], mushroom: ['icon_mushroom', 0.6], stone: ['icon_stone', 0.6], branch: ['icon_branch', 0.62] };
+      for (const n of nodes) {
+        if (!n.alive) continue;
+        const na = NODE_ART[n.type], a = na && ART[na[0]];
+        if (a) drawArt(ctx, a, n.x, n.y + 3, na[1]);
+        else { const s = nodeSpr[n.type]; ctx.drawImage(s, Math.round(n.x - s.width / 2), Math.round(n.y - s.height + 2)); }
+      }
     }
     if (cur === forest && hero.flags.q === 4) drawPortal(time);
     for (const d of drops) if (d.scene === cur.id) drawDrop(d, time);
@@ -2388,15 +2515,19 @@
   $('#menuVer').addEventListener('click', openVer);
   $('#verClose').addEventListener('click', () => hide('#verPanel'));
   $('#verPanel').addEventListener('click', (e) => { if (e.target.id === 'verPanel') hide('#verPanel'); });
-  buildWorld(); buildForest(); buildDungeon(); HOUSES.forEach(buildRoom);
-  Object.values(scenes).forEach(renderScene);
-  [world, forest, dungeon].forEach(renderMinimap); buildSprites(); placeNodes(); resize();
+  let ready = false;
+  loadArt().then(() => {
+    buildWorld(); buildForest(); buildDungeon(); HOUSES.forEach(buildRoom);
+    Object.values(scenes).forEach(renderScene);
+    [world, forest, dungeon].forEach(renderMinimap); buildSprites(); placeNodes(); resize();
+    ready = true;
+  });
 
   let lastT = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-    if (state === 'play') update(dt);
-    render(now / 1000);
+    if (ready && state === 'play') update(dt);
+    if (ready) render(now / 1000);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
