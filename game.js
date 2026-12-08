@@ -5,7 +5,15 @@
  */
 'use strict';
 (function () {
-  const VERSION = 'v1.21';
+  /* 버전 기록: 작은 수정은 +0.01, 큰 변화는 +0.1. 맨 위가 현재 버전 (major: true = 큰 변화) */
+  const VERSION_HISTORY = [
+    { v: '1.22', date: '2026-12-08', text: '버전을 누르면 날짜와 함께 변경 기록을 볼 수 있게 함' },
+    { v: '1.21', date: '2026-12-08', major: true, text: '이야기 미션 추가: 슬라임 5마리 → 밤의 거대 슬라임과 크리스탈 → 이동기 수리·나무꾼의 도끼 → 남쪽 숲 나무 베기 → 오두막 전직사(검사·궁수·마법사·네크로맨서) → 기사단의 던전(기사 무리 2분, 붉은 기사단장) → 전직 → 카카리코 마을로. 직업별 스킬, 네크로맨서 동료, 검기 방향 점선 화살표' },
+    { v: '1.11', date: '2026-12-07', major: true, text: '이장님 등장, 집 4채 안에 들어가기(대장간·식당 상점, 빈 집 침대·요리), 슬라임 전리품(돈·젤리·초급 무기), 들판 채집, 가방(무기·재료·음식), 뒤돌아 공격할 때 검이 몸 뒤로, 버튼 작게, 스태미나는 검기 모을 때만' },
+    { v: '1.01', date: '2026-12-04', text: 'PC·노트북에서 키보드로 할 수 있게 함 (화면 버튼 자동 숨김, 키 안내)' },
+    { v: '1.00', date: '2026-12-04', major: true, text: '첫 완성: 시작 마을과 슬라임 들판, 조이스틱·공격·점프·검기, HP·스태미나, 4분마다 바뀌는 낮과 밤, 이름+비밀번호 저장' },
+  ];
+  const VERSION = 'v' + VERSION_HISTORY[0].v;
   const $ = (s) => document.querySelector(s);
 
   // ================================================================
@@ -826,6 +834,7 @@
     if (KEYMAP[e.code]) input.keys.add(KEYMAP[e.code]);
     if (e.repeat) return;
     const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    if (visible('#verPanel')) { if (enter || e.code === 'Escape') hide('#verPanel'); return; }
     if (visible('#howto')) { if (enter || e.code === 'Escape') $('#howClose').click(); return; }
     if (state === 'title' && visible('#title')) { if (enter) $('#startBtn').click(); return; }
     if (state === 'menu') { if (e.code === 'Escape') $('#mResume').click(); return; }
@@ -2370,7 +2379,15 @@
   // 13. 시작
   // ================================================================
   $('#verText').textContent = VERSION;
-  $('#menuVer').textContent = `${VERSION} · 기획 안매버 팀 · 제작 도움 푸르이든`;
+  $('#menuVer').textContent = `${VERSION} · 기획 안매버 팀 · 제작 도움 푸르이든 (눌러서 변경 기록)`;
+  // 버전을 누르면 변경 기록
+  $('#verList').innerHTML = VERSION_HISTORY.map((h) => `<div class="vrow"><div class="vnum${h.major ? ' major' : ''}">v${h.v}<span>${h.date.slice(5).replace('-', '.')}</span></div><div class="vtext"></div></div>`).join('');
+  document.querySelectorAll('#verList .vtext').forEach((el, i) => { el.textContent = VERSION_HISTORY[i].text; });
+  const openVer = (e) => { e.stopPropagation(); show('#verPanel'); };
+  $('#verText').addEventListener('click', openVer);
+  $('#menuVer').addEventListener('click', openVer);
+  $('#verClose').addEventListener('click', () => hide('#verPanel'));
+  $('#verPanel').addEventListener('click', (e) => { if (e.target.id === 'verPanel') hide('#verPanel'); });
   buildWorld(); buildForest(); buildDungeon(); HOUSES.forEach(buildRoom);
   Object.values(scenes).forEach(renderScene);
   [world, forest, dungeon].forEach(renderMinimap); buildSprites(); placeNodes(); resize();

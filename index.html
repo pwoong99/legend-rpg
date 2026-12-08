@@ -141,6 +141,17 @@
   .empty { grid-column:1/-1; text-align:center; opacity:.6; padding:30px 0; font-size:16px; line-height:1.7; }
   .pnote { font-size:13px; opacity:.7; margin-top:8px; }
 
+  /* ---------- 변경 기록 ---------- */
+  #verText, #menuVer { cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+  #verPanel { z-index:40; }
+  #verList { overflow-y:auto; max-height:62vh; }
+  .vrow { display:flex; gap:14px; padding:10px 2px; border-bottom:1px dashed #4a3f66; }
+  .vrow:last-child { border-bottom:none; }
+  .vnum { flex-shrink:0; width:66px; font-size:16px; color:#9cf0ff; display:flex; flex-direction:column; gap:2px; }
+  .vnum span { font-size:12px; color:#b8aed0; }
+  .vnum.major { color:var(--gold); }
+  .vtext { font-size:15px; line-height:1.6; color:#e8e0f4; }
+
   #rotate { position:fixed; inset:0; z-index:99; background:#14121c; display:none; align-items:center; justify-content:center;
     text-align:center; font-size:24px; line-height:1.7; padding:30px; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display:flex; } }
@@ -304,6 +315,15 @@
     <h2 style="color:var(--gold);font-size:32px;margin:0 0 10px">카카리코 마을</h2>
     <p style="font-size:18px;line-height:1.8">이동기를 타고 새로운 마을에 도착했다!<br>족장 임파를 만나는 이야기는<br>다음 업데이트에서 이어집니다.</p>
     <button id="endBack" class="pbtn">시작 마을로 돌아가기</button>
+  </div>
+</div>
+
+<!-- 변경 기록 -->
+<div id="verPanel" class="screen dim hidden">
+  <div class="card wide">
+    <div class="phead"><h2 style="color:var(--gold)">변경 기록</h2><button class="xbtn" id="verClose">✕</button></div>
+    <div id="verList"></div>
+    <div class="pnote">노란색 번호는 큰 변화, 하늘색 번호는 작은 수정이에요.</div>
   </div>
 </div>
 
