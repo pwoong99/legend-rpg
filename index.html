@@ -75,6 +75,14 @@
   #goldBox { background:var(--panel); border:2px solid var(--line); border-radius:8px; padding:8px 12px; font-size:15px; color:var(--gold); }
   #bagBtn { pointer-events:auto; width:52px; height:44px; font-size:22px; border-radius:8px; border:2px solid var(--line); background:var(--panel); }
   #weaponTxt { font-size:12px; opacity:.85; margin-top:4px; }
+  #questTxt { font-size:12px; color:#9cf0ff; margin-top:6px; line-height:1.45; }
+  #bossWrap { position:fixed; left:50%; top:112px; transform:translateX(-50%); width:min(52vw,520px); z-index:12; pointer-events:none; text-align:center; }
+  #bossName { font-size:16px; color:#ffb0a0; text-shadow:2px 2px 0 #000; margin-bottom:4px; }
+  #bossTrack { height:14px; background:#2a1a1a; border:3px solid #0e0b16; border-radius:6px; overflow:hidden; }
+  #bossFill { height:100%; width:100%; background:linear-gradient(#ff6a5a,#b0201a); transition:width .15s; }
+  #dunInfo { position:fixed; left:50%; top:66px; transform:translateX(-50%); z-index:12; pointer-events:none; background:var(--panel);
+    border:2px solid #b08aff; border-radius:8px; padding:8px 16px; font-size:17px; color:#e8d8ff; white-space:nowrap; }
+  .item .emo { font-size:44px; line-height:1.15; }
   #menuBtn { pointer-events:auto; width:52px; height:44px; font-size:22px; border-radius:8px; border:2px solid var(--line);
     background:var(--panel); }
 
@@ -98,7 +106,7 @@
     background:conic-gradient(#fff6 calc(var(--c,0)*1turn), transparent 0), radial-gradient(circle at 35% 30%, #c9a0ff, #6a3ac0); }
   .act.off { filter:grayscale(.85) brightness(.7); }
 
-  #toast { position:fixed; left:50%; top:16%; transform:translateX(-50%); z-index:20; pointer-events:none;
+  #toast { position:fixed; left:50%; top:26%; transform:translateX(-50%); z-index:20; pointer-events:none;
     background:var(--panel); border:2px solid var(--line); border-radius:10px; padding:10px 18px; font-size:19px;
     opacity:0; transition:opacity .35s; white-space:nowrap; }
   #toast.show { opacity:1; }
@@ -159,6 +167,7 @@
       <div class="bar"><span class="lbl">HP</span><div class="track"><div id="hpFill" class="fill hp"></div></div></div>
       <div class="bar"><span class="lbl">스태미나</span><div class="track"><div id="stFill" class="fill st"></div></div></div>
       <div id="weaponTxt"></div>
+      <div id="questTxt"></div>
       <div id="saveMsg"></div>
     </div>
   </div>
@@ -193,6 +202,8 @@
   대화·들어가기 <kbd>J</kbd> · 가방 <kbd>I</kbd> · 메뉴 <kbd>Esc</kbd>
 </div>
 
+<div id="bossWrap" class="hidden"><div id="bossName"></div><div id="bossTrack"><div id="bossFill"></div></div></div>
+<div id="dunInfo" class="hidden"></div>
 <div id="toast"></div>
 <div id="banner"></div>
 <div id="dialog" class="hidden"><div id="dlgText"></div><div class="dlgNext">▼ 눌러서 계속</div></div>
@@ -245,6 +256,7 @@
       <div><b>스태미나</b><br>검기를 모을 때만 줄어요. 다 떨어지면 다시 꽉 찰 때까지 느려져요.</div>
       <div><b>가방 🎒</b><br>무기·재료·음식 칸. 무기 칸에서 고르면 장착돼요.</div>
       <div class="full"><b>마을</b> 문 앞에서 위로 걸어가면 집에 들어가요. 이장님·대장장이·식당 아주머니와 이야기하고, 빈 집의 냄비로 요리, 침대에서 쉴 수 있어요.</div>
+      <div class="full"><b>미션 📜</b> 왼쪽 위 미션을 따라가면 이야기가 이어져요. 검기를 모을 때는 점선 화살표로 날아갈 방향이 보여요.</div>
       <div class="full"><b>들판</b> 슬라임은 돈과 젤리, 가끔 초급 무기를 떨어뜨려요. 약초·버섯·돌멩이·나뭇가지는 위로 지나가면 주워요.</div>
       <div class="full"><b>낮과 밤</b> 4분마다 낮과 밤이 바뀌고, 사이에 노을과 새벽이 있어요. 밤에는 더 센 파란 슬라임이 나와요.</div>
       <div class="full"><b>저장</b> 이름과 비밀번호 4자리로 저장돼요. 마을 안에서 자동 저장되고, 다른 태블릿에서도 이어 할 수 있어요.</div>
@@ -283,6 +295,15 @@
     <div class="phead"><h2 id="panelTitle"></h2><div id="panelGold" style="color:var(--gold)"></div><button class="xbtn" id="panelClose">✕</button></div>
     <div class="grid" id="panelGrid"></div>
     <div class="pnote" id="panelNote"></div>
+  </div>
+</div>
+
+<!-- 다음 마을 -->
+<div id="ending" class="screen hidden">
+  <div class="card" style="text-align:center;width:min(92vw,560px)">
+    <h2 style="color:var(--gold);font-size:32px;margin:0 0 10px">카카리코 마을</h2>
+    <p style="font-size:18px;line-height:1.8">이동기를 타고 새로운 마을에 도착했다!<br>족장 임파를 만나는 이야기는<br>다음 업데이트에서 이어집니다.</p>
+    <button id="endBack" class="pbtn">시작 마을로 돌아가기</button>
   </div>
 </div>
 
