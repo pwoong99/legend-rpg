@@ -130,6 +130,10 @@
   .tabs { display:flex; gap:8px; margin-bottom:10px; }
   .tabs button { flex:1; padding:10px; font-size:18px; border-radius:8px; border:2px solid var(--line); background:#2a2236; }
   .tabs button.on { background:var(--gold); color:#2a1606; border-color:#6a3a10; }
+  .chips { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { display:flex; align-items:center; gap:6px; padding:6px 12px 6px 6px; font-size:15px; border-radius:8px; border:2px solid var(--line); background:#2a2236; }
+  .chips button.on { background:var(--gold); color:#2a1606; border-color:#6a3a10; }
+  .chips img { width:28px; height:28px; image-rendering:pixelated; }
   .grid { overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; padding:2px; min-height:120px; }
   .item { background:#1a1526; border:2px solid #3a3150; border-radius:10px; padding:10px; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
   .item.eq { border-color:var(--gold); box-shadow:0 0 0 2px #6a3a10 inset; }
@@ -295,7 +299,7 @@
 <div id="inv" class="screen dim hidden">
   <div class="card wide">
     <div class="phead"><h2>가방</h2><div id="invGold" style="color:var(--gold)"></div><button class="xbtn" id="invClose">✕</button></div>
-    <div class="tabs"><button data-tab="weapon" class="on">무기</button><button data-tab="mat">재료</button><button data-tab="food">음식</button></div>
+    <div class="tabs"><button data-tab="weapon" class="on">무기</button><button data-tab="mat">재료</button><button data-tab="food">음식</button><button data-tab="wear">옷</button><button data-tab="scroll">주문서</button></div>
     <div class="grid" id="invGrid"></div>
   </div>
 </div>
@@ -344,6 +348,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="assets/sprites.js"></script>
+<script src="assets/sprites2.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
