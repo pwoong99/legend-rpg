@@ -7,6 +7,7 @@
 (function () {
   /* 버전 기록: 작은 수정은 +0.01, 큰 변화는 +0.1. 맨 위가 현재 버전 (major: true = 큰 변화) */
   const VERSION_HISTORY = [
+    { v: '1.53', date: '2026-12-10', text: '제미나이 그림으로 바꿈: 리잘포스·눈 골렘·용암 슬라임·용암 골렘·모래 전갈·미라, 네 마을 족장과 주민·옷 장수·나그네, 새 무기 11개·주문서·옷·음식 아이콘, 조라 궁전과 네 마을 집' },
     { v: '1.52', date: '2026-12-10', major: true, text: '네 지역과 네 마을이 열림: 라넬(비·리잘포스) → 조라 마을(1층·2층), 헤브라(눈·눈 골렘·얼음) → 리토 마을(돌기둥과 나무 계단), 고론(용암 슬라임·용암 골렘) → 고론 마을(바위), 겔드(모래 전갈·미라·오아시스) → 겔드 마을(흙벽돌). 방한복·방염복·사막 세트(안 입으면 HP가 줆), 족장에게 신수 미션 받기. 장착한 무기가 손에 보이고 그 무기로 휘두름, 대장간 모루에서 주문서(80%·60%·10%·1%)로 무기 강화, 주문서는 몬스터 10%·퀘스트 보상으로 얻음' },
     { v: '1.42', date: '2026-12-09', major: true, text: '새 이야기: 이동기를 타고 카카리코 마을로 → 임파 족장의 신수 이야기 → 동쪽 출구의 네 갈래 길(헤브라·고론·겔드·라넬). 산으로 둘러싸인 큰 카카리코 마을(저택·대장간·재료 가게·잡화점·여관·밭). 매일 상품이 바뀌는 잡화점, 물건 팔기, 같은 무기 합성(+1마다 공격 +4), 직업별 무기(활·지팡이·낫), 궁수·마법사는 원거리 공격, 네크로맨서는 쓰러뜨린 몬스터를 동료로(최대 3), 채집물과 사람이 나무 뒤에 가려짐' },
     { v: '1.32', date: '2026-12-08', major: true, text: '제미나이로 만든 고화질 도트 그림으로 바꿈: 주인공 4방향 걷기·공격 동작, 이장님·부인·대장장이·식당 아주머니·전직사, 중세 기사·붉은 기사단장, 슬라임 3종, 아이템 18개, 나무·바위·우물·통·표지판·횃불·이동기·포탈, 마을 집·오두막' },
@@ -535,7 +536,7 @@
     fT(S, 3, 24, 48, 25, T.WATER); fT(S, 26, 24, 29, 25, T.ZFLOOR); fT(S, 12, 24, 13, 25, T.ZFLOOR); fT(S, 42, 24, 43, 25, T.ZFLOOR);   // 물길과 다리
     fT(S, 25, 19, 30, 21, T.WATER);                        // 분수
     fT(S, 50, 27, 55, 29, T.ZFLOOR);
-    villageHouses(S, [['deco', 24, 3, { w: 9, h: 6, name: '조라 족장의 궁전' }], ['deco', 12, 6], ['deco', 39, 6],
+    villageHouses(S, [['deco', 24, 3, { w: 9, h: 6, name: '조라 족장의 궁전', art: 'house_zpalace' }], ['deco', 12, 6], ['deco', 39, 6],
       ['store', 6, 17], ['smith', 13, 17], ['lodge', 36, 17], ['food', 43, 17, { special: 'fish_grill' }], ['deco', 10, 29], ['deco', 38, 29]], 'ranel');
     S.signs = [{ tx: 31, ty: 13, lines: ['[표지판] 조라 마을 2층', '조라 족장님이 계신 곳이에요.'] }];
     S.signs.forEach((g) => deco(S, g.tx, g.ty, T.SIGN));
@@ -1001,11 +1002,12 @@
     if (S === kakariko) S.lights.push({ x: K_WARP.x, y: K_WARP.y, r: 44, a: 0.8, warp: true });
   }
   function drawBuildings(S, g) {
-    const grass = (x0, y0, x1, y1) => { const r = rng(99); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawBase(S, g, T.GRASS, x * TILE, y * TILE, r, x, y); };
+    const grass = (x0, y0, x1, y1) => { const r = rng(99); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawBase(S, g, S.baseT || T.GRASS, x * TILE, y * TILE, r, x, y); };
     if (S === kakariko || S === cross) drawPeaks(S, g);
     if (ART.house) for (const h of S.houses || []) {
       grass(h.x, h.y, h.x + h.w - 1, h.y + h.h - 1);
-      drawArt(g, ART[S.houseArt] || ART.house, (h.x + h.w / 2) * TILE, (h.y + h.h) * TILE + 1, h.w / 5);
+      const own = h.art && ART[h.art];
+      drawArt(g, own || ART[S.houseArt] || ART.house, (h.x + h.w / 2) * TILE, (h.y + h.h) * TILE + 1, own ? 1 : h.w / 5);
       if (h.id === 'k_mansion') {   // 저택 깃발
         for (const fx of [h.x * TILE - 2, (h.x + h.w) * TILE + 1]) {
           g.fillStyle = '#5a3a1a'; g.fillRect(fx, (h.y + 2) * TILE, 2, 4 * TILE);
@@ -1081,7 +1083,7 @@
           const [x, y, w, h, ax, ay] = frames[k];
           const c = document.createElement('canvas'); c.width = w; c.height = h;
           c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
-          ART[k] = { c, w, h, ax, ay, white: null };
+          ART[k] = { c, w, h, ax, ay, white: null, sheet: true };
         }
         res(true);
       };
@@ -1144,7 +1146,7 @@
   }
   // 픽셀마다 색을 바꿈 (fn: [h(0~360), s, l, 피부인지] → [h, s, l] 또는 null(그대로))
   function pixMap(src, dst, fn) {
-    const a = ART[src]; if (!a) return;
+    const a = ART[src]; if (!a || (ART[dst] && ART[dst].sheet)) return;
     const c = document.createElement('canvas'); c.width = a.w; c.height = a.h;
     const g = c.getContext('2d'); g.drawImage(a.c, 0, 0);
     const im = g.getImageData(0, 0, a.w, a.h), d = im.data;
@@ -1181,19 +1183,19 @@
     // 마을 사람들
     for (const f of [0, 1]) {
       pixMap(`npc_cook_${f}`, `npc_zfolk_${f}`, toHue(195, false, 0.4));
-      pixMap(`npc_chief_${f}`, `npc_zfolk2_${f}`, toHue(185, false, 0.4));
+      pixMap(`npc_zfolk_${f}`, `npc_zfolk2_${f}`, (h, s2, l) => [(h + 30) % 360, s2, l]);
       pixMap(`npc_master_${f}`, `npc_zchief_${f}`, toHue(205, false, 0.45));
       pixMap(`npc_chief_${f}`, `npc_traveler_${f}`, toHue(210, true, 0.4));
       pixMap(`npc_cook_${f}`, `npc_rfolk_${f}`, toHue(355, true, 0.5));
-      pixMap(`npc_chief_${f}`, `npc_rfolk2_${f}`, toHue(30, true, 0.5));
+      pixMap(`npc_rfolk_${f}`, `npc_rfolk2_${f}`, (h, s2, l) => (s2 < 0.15 ? [35, 0.35, l] : [(h + 150) % 360, s2, l]));
       pixMap(`npc_master_${f}`, `npc_rchief_${f}`, toHue(5, true, 0.55));
       pixMap(`npc_smith_${f}`, `npc_coatman_${f}`, toHue(210, true, 0.35));
       pixMap(`npc_smith_${f}`, `npc_gofolk_${f}`, rockify);
-      pixMap(`npc_chief_${f}`, `npc_gofolk2_${f}`, rockify);
+      pixMap(`npc_gofolk_${f}`, `npc_gofolk2_${f}`, (h, s2, l) => [h, s2 * 0.6, clamp01(l * 0.82)]);
       pixMap(`npc_smith_${f}`, `npc_gchief_${f}`, (h, s, l) => [20, 0.25, clamp01(l * 0.75)]);
       pixMap(`npc_smith_${f}`, `npc_fireman_${f}`, toHue(8, true, 0.7));
       pixMap(`npc_cook_${f}`, `npc_gefolk_${f}`, toHue(340, true, 0.55));
-      pixMap(`npc_granny_${f}`, `npc_gefolk2_${f}`, toHue(45, true, 0.5));
+      pixMap(`npc_gefolk_${f}`, `npc_gefolk2_${f}`, (h, s2, l, skin) => (skin || (h > 15 && h < 40) ? null : [(h + 200) % 360, s2, l]));
       pixMap(`npc_cook_${f}`, `npc_gechief_${f}`, toHue(290, true, 0.55));
     }
     // 마을 건물
@@ -1777,7 +1779,7 @@
       talk: () => showDialog(['방염복 장수: 이 앞은 화산이라 엄청나게 뜨거워요!', '뜨거워지기 전에 방염복을 입는 게 좋을 거예요.', '방염복을 300G에 팔아요. 사면 가방의 옷 칸에서 입으세요.'], () => openWearShop('suit_fire')) },
     { id: 'oasisshop', spr: 'gefolk', where: () => 'gerudo', pos: () => ({ x: 12 * TILE + 8, y: 25 * TILE + 12 }),
       talk: () => showDialog(['오아시스 상인: 사막 한가운데의 상점이에요! 쉬어 가세요.'], () => openShop('store')) },
-    { id: 'desertman', spr: 'gefolk2', where: () => 'gerudo', pos: () => ({ x: 24 * TILE + 8, y: 25 * TILE + 12 }),
+    { id: 'desertman', spr: 'desertman', where: () => 'gerudo', pos: () => ({ x: 24 * TILE + 8, y: 25 * TILE + 12 }),
       talk: () => showDialog(['사막 세트 장수: 오아시스를 지나면 사막의 열기 때문에 HP가 줄어요.', '사막 세트(사막 열기 보호구)를 300G에 팔아요.', '사면 가방의 옷 칸에서 입으세요.'], () => openWearShop('set_desert')) },
     { id: 'zfolk', spr: 'zfolk', where: () => 'zora', pos: () => ({ x: 22 * TILE + 8, y: 22 * TILE + 12 }),
       talk: () => showDialog(['조라족 주민: 바•루타 때문에 비가 그치질 않아요.', '마을 밖 길가 풀밭은 몬스터가 많은 사냥터예요.']) },
