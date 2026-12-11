@@ -7,6 +7,7 @@
 (function () {
   /* 버전 기록: 작은 수정은 +0.01, 큰 변화는 +0.1. 맨 위가 현재 버전 (major: true = 큰 변화) */
   const VERSION_HISTORY = [
+    { v: '1.63', date: '2026-12-11', major: true, text: '2차 전직: 네 갈래 길의 수상한 동굴(해골 동굴)에서 직업에 맞는 해골 병사 20마리와 거대 해골을 물리치면 늙은 전직사가 전직시켜 줌. 검사 → 성기사(사방 빛의 파동)·마검사(번개, 1.5초 기절) 중 선택, 궁수 → 저격수(관통), 마법사 → 대마법사(불·얼음·번개 3개 동시), 네크로맨서 → 그림자 군주(원하는 영혼만 골라 동료 최대 10, 보스도 가능). 전직 던전 안에서는 나올 때까지 저장할 수 없음' },
     { v: '1.53', date: '2026-12-10', text: '제미나이 그림으로 바꿈: 리잘포스·눈 골렘·용암 슬라임·용암 골렘·모래 전갈·미라, 네 마을 족장과 주민·옷 장수·나그네, 새 무기 11개·주문서·옷·음식 아이콘, 조라 궁전과 네 마을 집' },
     { v: '1.52', date: '2026-12-10', major: true, text: '네 지역과 네 마을이 열림: 라넬(비·리잘포스) → 조라 마을(1층·2층), 헤브라(눈·눈 골렘·얼음) → 리토 마을(돌기둥과 나무 계단), 고론(용암 슬라임·용암 골렘) → 고론 마을(바위), 겔드(모래 전갈·미라·오아시스) → 겔드 마을(흙벽돌). 방한복·방염복·사막 세트(안 입으면 HP가 줆), 족장에게 신수 미션 받기. 장착한 무기가 손에 보이고 그 무기로 휘두름, 대장간 모루에서 주문서(80%·60%·10%·1%)로 무기 강화, 주문서는 몬스터 10%·퀘스트 보상으로 얻음' },
     { v: '1.42', date: '2026-12-09', major: true, text: '새 이야기: 이동기를 타고 카카리코 마을로 → 임파 족장의 신수 이야기 → 동쪽 출구의 네 갈래 길(헤브라·고론·겔드·라넬). 산으로 둘러싸인 큰 카카리코 마을(저택·대장간·재료 가게·잡화점·여관·밭). 매일 상품이 바뀌는 잡화점, 물건 팔기, 같은 무기 합성(+1마다 공격 +4), 직업별 무기(활·지팡이·낫), 궁수·마법사는 원거리 공격, 네크로맨서는 쓰러뜨린 몬스터를 동료로(최대 3), 채집물과 사람이 나무 뒤에 가려짐' },
@@ -99,6 +100,14 @@
     mage: { name: '마법사', emoji: '🔮', desc: '원거리 · 공격 버튼으로 마법탄, 보라 버튼으로 터지는 파이어볼, 스태미나 140', perk: '마법사: 공격 버튼으로 마법탄을, 보라 버튼으로 파이어볼을 쏠 수 있다!' },
     necro: { name: '네크로맨서', emoji: '💀', desc: '근거리(낫) · 영혼탄(맞히면 HP 회복), 쓰러뜨린 몬스터의 영혼이 가끔 동료가 됨(최대 3), 기사단장도 동료로', perk: '네크로맨서: 보라 버튼으로 영혼탄을 쏘고, 쓰러뜨린 몬스터의 영혼을 동료로 삼을 수 있다!' },
   };
+  // 2차 전직 (해골 동굴)
+  const JOBS2 = {
+    paladin: { base: 'sword', name: '성기사', emoji: '🛡️', desc: '보라 버튼: 사방으로 퍼지는 빛의 파동 · 최대 HP 160', perk: '성기사: 보라 버튼으로 사방에 빛의 파동을 일으킬 수 있다!' },
+    magicsword: { base: 'sword', name: '마검사', emoji: '⚡', desc: '보라 버튼: 검기 대신 번개 · 맞은 적은 1.5초 동안 기절해서 멈춤', perk: '마검사: 번개를 날려 적을 1.5초 동안 기절시킬 수 있다!' },
+    sniper: { base: 'archer', name: '저격수', emoji: '🎯', desc: '화살이 적을 꿰뚫고 지나감(관통) · 더 빠르고 강한 화살', perk: '저격수: 화살이 적을 꿰뚫고 지나간다!' },
+    archmage: { base: 'mage', name: '대마법사', emoji: '🌟', desc: '보라 버튼: 불·얼음·번개 마법 3개가 한꺼번에 · 스태미나 160', perk: '대마법사: 불·얼음·번개 마법을 한꺼번에 쏠 수 있다!' },
+    shadow: { base: 'necro', name: '그림자 군주', emoji: '👑', desc: '동료 최대 10마리 · 쓰러뜨린 적의 영혼 중 원하는 것만 골라 동료로 (보스도 가능)', perk: '그림자 군주: 쓰러뜨린 적의 영혼에게 다가가 대화 버튼을 누르면 동료로 삼을 수 있다! (최대 10마리)' },
+  };
   // 네 지역의 신수와 족장 이야기
   const BEASTS = {
     ranel: { beast: '바•루타', village: '조라 마을', chief: '조라 족장', lines: [
@@ -140,9 +149,9 @@
   const T = { GRASS: 0, PATH: 1, WATER: 2, TREE: 3, ROOF: 4, WALL: 5, FENCE: 6, FLOWER: 7, STONE: 8,
     DOOR: 9, ROCK: 10, WELL: 11, WINDOW: 12, BARREL: 13, SIGN: 14,
     FLOOR: 15, IWALL: 16, BED: 17, TABLE: 18, SHELF: 19, POT: 20, ANVIL: 21, COUNTER: 22, RUG: 23, EXIT: 24,
-    CTREE: 25, DFLOOR: 26, DWALL: 27, GATE: 28, TORCH: 29, CLIFF: 30, FARM: 31, SNOW: 32, SAND: 33, ASH: 34, ZFLOOR: 35, ZWALL: 36, STAIR: 37, PLANK: 38, PILLAR: 39, LAVA: 40, ADOBE: 41, PALM: 42 };
+    CTREE: 25, DFLOOR: 26, DWALL: 27, GATE: 28, TORCH: 29, CLIFF: 30, FARM: 31, SNOW: 32, SAND: 33, ASH: 34, ZFLOOR: 35, ZWALL: 36, STAIR: 37, PLANK: 38, PILLAR: 39, LAVA: 40, ADOBE: 41, PALM: 42, CAVE: 43 };
   const SOLID = new Set([T.WATER, T.TREE, T.ROOF, T.WALL, T.FENCE, T.ROCK, T.WELL, T.DOOR, T.WINDOW, T.BARREL, T.SIGN,
-    T.IWALL, T.BED, T.TABLE, T.SHELF, T.POT, T.ANVIL, T.COUNTER, T.CTREE, T.DWALL, T.GATE, T.TORCH, T.CLIFF, T.FARM, T.ZWALL, T.PILLAR, T.LAVA, T.ADOBE, T.PALM]);
+    T.IWALL, T.BED, T.TABLE, T.SHELF, T.POT, T.ANVIL, T.COUNTER, T.CTREE, T.DWALL, T.GATE, T.TORCH, T.CLIFF, T.FARM, T.ZWALL, T.PILLAR, T.LAVA, T.ADOBE, T.PALM, T.CAVE]);
   const VIL = { x0: 4, y0: 6, x1: 28, y1: 40 };
   const WARP = { x: 16 * TILE + 8, y: 23 * TILE + 8 };
   const START = { x: 16 * TILE + 8, y: 26 * TILE + 12 };
@@ -335,6 +344,18 @@
     [[5, 15], [20, 15], [7, 1], [18, 1], [3, 5], [22, 5], [3, 10], [22, 10], [0, 20], [25, 20], [0, 25], [25, 25]].forEach(([x, y]) => sT(S, x, y, T.TORCH));
   }
 
+  // 해골 동굴 (2차 전직): 기사단의 던전과 같은 모양
+  const crypt = makeScene('crypt', 26, 30, T.DWALL);
+  crypt.name = '해골 동굴'; scenes.crypt = crypt;
+  const isDun = (S) => S === dungeon || S === crypt;
+  function buildCrypt() {
+    const S = crypt;
+    fT(S, 0, 0, S.w - 1, S.h - 1, T.DWALL);
+    fT(S, 1, 16, 24, 28, T.DFLOOR); fT(S, 4, 2, 21, 13, T.DFLOOR); fT(S, 11, 13, 14, 15, T.DFLOOR);
+    GATE_TILES.forEach(([x, y]) => sT(S, x, y, T.GATE));
+    [[5, 15], [20, 15], [7, 1], [18, 1], [3, 5], [22, 5], [3, 10], [22, 10], [0, 20], [25, 20], [0, 25], [25, 25]].forEach(([x, y]) => sT(S, x, y, T.TORCH));
+  }
+
   // 카카리코 마을: 산으로 둘러싸인 큰 마을 (시작 마을 + 들판 크기)
   const kakariko = makeScene('kakariko', 64, 48, T.CLIFF);
   kakariko.name = '카카리코 마을'; scenes.kakariko = kakariko; kakariko.houses = K_HOUSES;
@@ -384,6 +405,7 @@
   const cross = makeScene('cross', 44, 34, T.CLIFF);
   cross.name = '네 갈래 길'; scenes.cross = cross;
   const CROSS_IN = { x: 1 * TILE + 8, y: 26 * TILE + 14 };
+  const CAVE_FRONT = { x: 32 * TILE + 8, y: 12 * TILE + 8 };
   function buildCross() {
     const S = cross, r = rng(40404);
     fT(S, 0, 0, S.w - 1, S.h - 1, T.GRASS);
@@ -396,6 +418,8 @@
     fT(S, 21, 0, 23, 12, T.PATH); fT(S, 21, 22, 23, 33, T.PATH);   // 북 · 남
     fT(S, 27, 16, 43, 18, T.PATH); fT(S, 0, 16, 17, 18, T.PATH);   // 동 · 서 (서쪽 길은 강 위 다리)
     fT(S, 0, 26, 17, 27, T.PATH); fT(S, 16, 21, 17, 27, T.PATH);   // 카카리코에서 오는 작은 길
+    fT(S, 29, 6, 35, 11, T.CLIFF); sT(S, 28, 8, T.CLIFF); sT(S, 36, 9, T.CLIFF); sT(S, 30, 5, T.CLIFF); sT(S, 34, 5, T.CLIFF);   // 바위 언덕
+    sT(S, 32, 11, T.CAVE); fT(S, 32, 12, 32, 15, T.PATH);   // 수상한 동굴
     for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {   // 길 끝의 땅 색
       if (gT(S, x, y) !== T.GRASS) continue;
       if (y < 9) sT(S, x, y, T.SNOW); else if (x > 34) sT(S, x, y, T.ASH); else if (y > 26 && x > 8) sT(S, x, y, T.SAND);
@@ -406,6 +430,7 @@
       { tx: 24, ty: 23, lines: ['[표지판] ↓ 남쪽: 겔드 지역', '🏜️ 모래바람이 부는 사막이에요.', '낮에는 덥고 밤에는 추워요.'] },
       { tx: 16, ty: 15, lines: ['[표지판] ← 서쪽: 라넬 지역', '🌧️ 비가 많이 오고 강이 많은 곳이에요.', '다리를 건너 계속 가세요.'] },
       { tx: 12, ty: 25, lines: ['[표지판] ← 카카리코 마을'] },
+      { tx: 34, ty: 13, lines: ['[표지판] 수상한 동굴', '해골 병사들이 나온다는 소문이 있어요.', '전직을 마친 모험가만 들어갈 수 있어요.'] },
     ];
     S.signs.forEach((g) => deco(S, g.tx, g.ty, T.SIGN));
     const free = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = gT(S, x + dx, y + dy); if (![T.GRASS, T.SNOW, T.SAND, T.ASH, T.CLIFF].includes(t)) return false; } return true; };
@@ -731,6 +756,15 @@
         if (open(t(x + 1, y))) { g.fillStyle = '#5e5246'; g.fillRect(px + 15, py, 1, 16); }
         break;
       }
+      case T.CAVE: {   // 수상한 동굴 입구
+        g.fillStyle = '#5e5246'; g.fillRect(px, py, 16, 16);
+        g.fillStyle = '#4a4038'; g.fillRect(px + 1, py + 3, 1, 6); g.fillRect(px + 14, py + 5, 1, 5);
+        g.fillStyle = '#120c0a'; g.beginPath(); g.moveTo(px + 2, py + 16); g.lineTo(px + 2, py + 8); g.quadraticCurveTo(px + 8, py - 1, px + 14, py + 8); g.lineTo(px + 14, py + 16); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(170,110,255,.4)'; g.fillRect(px + 5, py + 10, 6, 6);
+        g.fillStyle = '#ebe4d0'; g.fillRect(px + 1, py + 15, 3, 1); g.fillRect(px + 12, py + 14, 3, 1); g.fillRect(px + 13, py + 13, 1, 1);
+        S.lights.push({ x: px + 8, y: py + 10, r: 22, a: 0.5 });
+        break;
+      }
       case T.ZWALL: {   // 조라 마을 2층 벽 (푸른 수정)
         g.fillStyle = '#2e6e9e'; g.fillRect(px, py, 16, 16);
         g.fillStyle = '#3a88b8'; for (let i = 0; i < 3; i++) g.fillRect(px + 2 + i * 5, py, 2, 16);
@@ -976,7 +1010,7 @@
     }
   }
 
-  const FULL = new Set([T.ROOF, T.WALL, T.WINDOW, T.DOOR, T.IWALL, T.EXIT, T.RUG, T.DWALL, T.GATE, T.TORCH, T.CLIFF, T.ZWALL, T.PILLAR, T.LAVA, T.ADOBE]);
+  const FULL = new Set([T.ROOF, T.WALL, T.WINDOW, T.DOOR, T.IWALL, T.EXIT, T.RUG, T.DWALL, T.GATE, T.TORCH, T.CLIFF, T.ZWALL, T.PILLAR, T.LAVA, T.ADOBE, T.CAVE]);
   const BASES = new Set([T.GRASS, T.PATH, T.STONE, T.WATER, T.FLOOR, T.DFLOOR, T.FARM, T.SNOW, T.SAND, T.ASH, T.ZFLOOR, T.STAIR, T.PLANK]);
   function tileBase(S, g, x, y) {
     const t = gT(S, x, y), px = x * TILE, py = y * TILE, r = rng(x * 7919 + y * 104729 + S.id.length * 31);
@@ -1058,7 +1092,7 @@
     [T.STONE]: '#bcb5a5', [T.ROCK]: '#8f8f96', [T.WELL]: '#9a9aa2', [T.BARREL]: '#8a5a2e', [T.SIGN]: '#c09a60',
     [T.CTREE]: '#e04a3a', [T.DFLOOR]: '#5a5468', [T.DWALL]: '#1e1a28', [T.GATE]: '#9a9aa6', [T.TORCH]: '#ff9a3a',
     [T.CLIFF]: '#7a6a58', [T.FARM]: '#8a6a3a', [T.SNOW]: '#e8f0f8', [T.SAND]: '#e0c888', [T.ASH]: '#5a4a4a',
-    [T.ZFLOOR]: '#5aa8c8', [T.ZWALL]: '#2e6e9e', [T.STAIR]: '#c8a070', [T.PLANK]: '#a8743a', [T.PILLAR]: '#8a8e96', [T.LAVA]: '#ff6a1a', [T.ADOBE]: '#c8925a', [T.PALM]: '#4c9a3e' };
+    [T.ZFLOOR]: '#5aa8c8', [T.ZWALL]: '#2e6e9e', [T.STAIR]: '#c8a070', [T.PLANK]: '#a8743a', [T.PILLAR]: '#8a8e96', [T.LAVA]: '#ff6a1a', [T.ADOBE]: '#c8925a', [T.PALM]: '#4c9a3e', [T.CAVE]: '#c08aff' };
   function renderMinimap(S) {
     const c = S.mm || document.createElement('canvas');
     c.width = S.w * MM; c.height = S.h * MM;
@@ -1095,6 +1129,7 @@
     return Promise.all([
       loadSheet('assets/sprites.png?v=' + VERSION, typeof ART_FRAMES === 'undefined' ? null : ART_FRAMES),
       loadSheet('assets/sprites2.png?v=' + VERSION, typeof ART_FRAMES2 === 'undefined' ? null : ART_FRAMES2),
+      loadSheet('assets/sprites3.png?v=' + VERSION, typeof ART_FRAMES3 === 'undefined' ? null : ART_FRAMES3),
     ]);
   }
   const snap = (v) => Math.round(v * 2) / 2;
@@ -1211,7 +1246,10 @@
     // 네크로맨서 동료(유령)
     const ghost = 'grayscale(1) sepia(1) hue-rotate(220deg) saturate(3) brightness(1.15)';
     tintArt('mob_lizsword_w0', 'ghost_liz', ghost); tintArt('mob_snowgolem_w0', 'ghost_snowg', ghost);
-    tintArt('slime_lava_0', 'ghost_lavas', ghost); tintArt('mob_scorpion_w0', 'ghost_scorp', ghost); tintArt('mob_mummy_w0', 'ghost_mummy', ghost);
+    tintArt('slime_lava_0', 'ghost_lavas', ghost);
+    for (const k of ['sksword', 'skarcher', 'skmage', 'sknecro', 'skminion']) tintArt(`mob_${k}_w0`, `ghost_${k}`, ghost);
+    tintArt('boss_walk_0', 'ghost_boss', ghost); tintArt('mob_skboss_w0', 'ghost_skboss', ghost); tintArt('slimeG_giant_0', 'ghost_giant', ghost); tintArt('mob_lavagolem_w0', 'ghost_lavag', ghost);
+    for (const f of [0, 1]) pixMap(`npc_master_${f}`, `npc_sage_${f}`, (h, s2, l) => [h, s2 * 0.15, clamp01(0.12 + l * 0.95)]); tintArt('mob_scorpion_w0', 'ghost_scorp', ghost); tintArt('mob_mummy_w0', 'ghost_mummy', ghost);
   }
   function makeVariants() {
     makeVariants2();
@@ -1652,6 +1690,7 @@
   let saving = false;
   async function saveGame(silent) {
     if (!player.key) return;
+    if (cur === dungeon || cur === crypt) { if (!silent) flashSave('⚠️ 전직 던전 안에서는 나올 때까지 저장할 수 없어요'); return; }
     const st = snapshot();
     lastSave = st;
     writeLocal(player.key, { name: player.name, pinHash: player.pinHash, state: st });
@@ -1923,7 +1962,7 @@
       if (Math.random() < (s.kind === 'blue' ? 0.7 : 0.45)) dropAt(s.x, s.y, 'item', 'jelly', 1);
       if (Math.random() < (s.kind === 'blue' ? 0.16 : 0.08)) dropAt(s.x, s.y, 'item', NOVICE[(Math.random() * NOVICE.length) | 0], 1);
       if (hero.kills % 10 === 0) toast(`슬라임 ${hero.kills}마리 처치!`);
-      if (s.kind !== 'giant') tryRaise(s.kind, s.x, s.y);
+      tryRaise(s.kind, s.x, s.y);
       maybeScroll(s.x, s.y);
     }
   }
@@ -1971,11 +2010,12 @@
   }
   function updateMobs(dt) {
     const SP = cur.spawn;
-    if (!SP) { if (mobs.length) mobs = []; eshots = []; return; }
-    if (mobs.length < SP.max && Math.random() < dt * 1.1) spawnMob(SP);
+    if (!SP) { if (mobs.length) mobs = []; if (!isDun(cur)) eshots = []; }
+    if (SP && mobs.length < SP.max && Math.random() < dt * 1.1) spawnMob(SP);
     for (const m of mobs) {
       const M = MOBS[m.type];
       m.walkT += dt; if (m.flash > 0) m.flash -= dt;
+      if (m.stun > 0) { m.stun -= dt; continue; }
       if (m.kbx || m.kby) {
         moveBox(m, m.kbx * dt, m.kby * dt, 5, 4);
         m.kbx *= Math.pow(0.002, dt); m.kby *= Math.pow(0.002, dt);
@@ -2086,7 +2126,15 @@
   }
   function drawEshot(e) {
     ctx.save(); ctx.translate(e.x, e.y - 9);
-    if (e.kind === 'snow') {
+    if (e.kind === 'fire' || e.kind === 'soul') {
+      const c1 = e.kind === 'fire' ? 'rgba(255,120,40,.4)' : 'rgba(180,110,255,.4)', c2 = e.kind === 'fire' ? '#ff9a3a' : '#c08aff';
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-1, -1, 2, 2);
+    } else if (e.kind === 'wave') {
+      ctx.rotate(e.ang); ctx.strokeStyle = 'rgba(255,120,110,.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(-4, 0, 8, -1, 1); ctx.stroke();
+    } else if (e.kind === 'snow') {
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, 9, 3, 1.2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#bfdcf4'; ctx.fillRect(0, 0, 2, 2);
@@ -2102,7 +2150,7 @@
   function applyScene(f) {
     cur = scenes[f.id];
     hero.x = f.x; hero.y = f.y; hero.fx = 0; hero.fy = f.face; hero.kbx = hero.kby = 0; hero.z = 0; hero.atkT = 0;
-    shots = []; parts = []; mobs = []; eshots = [];
+    shots = []; parts = []; mobs = []; eshots = []; souls = [];
     if (cur !== world) banner(cur.name, 1100);
     // 큰 지도 그림은 지금 장면과 그 바깥 장면만 남김 (태블릿 메모리 아끼기)
     const keep = new Set([cur, world, cur.house ? scenes[cur.house.scene] : null]);
@@ -2132,6 +2180,18 @@
     if (cur === world && hero.flags.warp && (hero.flags.q || 0) >= 6) {
       const d = Math.hypot(hero.x - WARP.x, hero.y - WARP.y);
       if (d < 20) consider({ label: '이동기 타기', x: WARP.x, y: WARP.y - 18, act: travelWarp }, d);
+    }
+    if (cur === cross) {
+      const d = Math.hypot(hero.x - CAVE_FRONT.x, hero.y - CAVE_FRONT.y);
+      if (d < 18) consider({ label: '들어가기', sub: '수상한 동굴', x: CAVE_FRONT.x, y: CAVE_FRONT.y - 20, act: enterCrypt }, d);
+    }
+    if (cur === crypt && dun && dun.sage && dun.sage.t > 1) {
+      const d = Math.hypot(hero.x - dun.sage.x, hero.y - dun.sage.y);
+      if (d < 28) consider({ label: '대화', sub: '늙은 전직사', x: dun.sage.x, y: dun.sage.y - 30, act: talkSage }, d);
+    }
+    for (const so of souls) {
+      const d = Math.hypot(hero.x - so.x, hero.y - so.y);
+      if (d < 22) consider({ label: '동료로 삼기', sub: MINION[so.kind].name, x: so.x, y: so.y - 18, act: () => takeSoul(so) }, d);
     }
     if (cur === kakariko) {
       const d = Math.hypot(hero.x - K_WARP.x, hero.y - K_WARP.y);
@@ -2178,13 +2238,14 @@
   // ================================================================
   function targets() {
     if (cur === world) return slimes.filter((s) => !s.dead);
-    if (cur === dungeon) return foes.filter((f) => !f.dead && !(f.spawnT > 0));
+    if (isDun(cur)) return foes.filter((f) => !f.dead && !(f.spawnT > 0));
     if (cur.spawn) return mobs.filter((m) => !m.dead);
     return [];
   }
   const tR = (t) => t.r || 6, tH = (t) => t.hh || 5;
   function hurtAny(t, dmg, fx, fy) { if (t.foe) hurtFoe(t, dmg, fx, fy); else if (t.mob) hurtMob(t, dmg, fx, fy); else hurtSlime(t, dmg, fx, fy); }
-  const jobAtk = () => (hero.flags.job === 'sword' ? 6 : 0);
+  const jobAtk = () => (hero.flags.job === 'sword' ? 6 : 0) + (hero.flags.job2 ? 5 : 0);
+  const jobName = () => (hero.flags.job2 ? JOBS2[hero.flags.job2].name : hero.flags.job ? JOBS[hero.flags.job].name : '');
 
   function hurtHero(dmg, fromX, fromY) {
     if (invuln > 0 || state !== 'play') return;
@@ -2197,7 +2258,11 @@
   }
 
   function skillDef() {
-    const j = hero.flags.job;
+    const j = hero.flags.job, j2 = hero.flags.job2;
+    if (j2 === 'paladin') return { name: '빛의 파동', kind: 'holy', charge: 1.0, drain: 30, col: '#fff2a8', dmg: (c, w) => w.atk + 16 + 40 * c };
+    if (j2 === 'magicsword') return { name: '번개', kind: 'zap2', speed: 330, life: 0.6, charge: 0.9, drain: 28, col: '#fff27a', stun: 1.5, dmg: (c, w) => w.atk + 12 + 34 * c };
+    if (j2 === 'sniper') return { name: '관통 화살', kind: 'arrow', speed: 400, life: 0.9, charge: 0.7, drain: 20, pierce: true, col: '#ffe9a0', dmg: (c, w) => w.atk + 14 + 30 * c };
+    if (j2 === 'archmage') return { name: '삼중 마법', kind: 'tri', speed: 170, life: 0.85, charge: 1.1, drain: 34, aoe: 34, col: '#ff9a3a', dmg: (c) => 26 + 44 * c };
     if (j === 'archer') return { name: '화살', kind: 'arrow', speed: 300, life: 0.75, charge: 0.7, drain: 20, col: '#ffe9a0', dmg: (c, w) => w.atk + 6 + 24 * c };
     if (j === 'mage') return { name: '파이어', kind: 'fire', speed: 150, life: 0.85, charge: 1.1, drain: 30, aoe: 34, col: '#ff9a3a', dmg: (c) => 24 + 42 * c };
     if (j === 'necro') return { name: '영혼탄', kind: 'soul', speed: 170, life: 0.85, charge: 1.0, drain: 26, col: '#c08aff', dmg: (c, w) => w.atk + 4 + 28 * c };
@@ -2206,10 +2271,29 @@
   }
   function spawnShot(sk, w) {
     const ang = Math.atan2(hero.fy, hero.fx), c = hero.charge;
+    if (sk.kind === 'holy') { holyBurst(Math.round(sk.dmg(c, w)), 44 + 36 * c); return; }
+    if (sk.kind === 'tri') {   // 대마법사: 불·얼음·번개를 한꺼번에
+      const dmg = Math.round(sk.dmg(c, w));
+      [['fire', -0.28, '#ff9a3a', 0], ['ice', 0, '#9fe0ff', 1.2], ['zap2', 0.28, '#fff27a', 0.8]].forEach(([kind, da, col, stun]) => {
+        const a = ang + da;
+        shots.push({ kind, x: hero.x + hero.fx * 8, y: hero.y - 9 + hero.fy * 8, vx: Math.cos(a) * sk.speed * (kind === 'zap2' ? 1.6 : 1), vy: Math.sin(a) * sk.speed * (kind === 'zap2' ? 1.6 : 1), ang: a, t: sk.life,
+          dmg, size: 0.7 + c * 0.5, hit: new Set(), aoe: kind === 'fire' ? sk.aoe : 0, col, stun, freeze: kind === 'ice' });
+      });
+      SFX.fire(); SFX.zap(); return;
+    }
     shots.push({ kind: sk.kind, x: hero.x + hero.fx * 8, y: hero.y - 9 + hero.fy * 8, vx: Math.cos(ang) * sk.speed, vy: Math.sin(ang) * sk.speed, ang, t: sk.life,
-      dmg: Math.round(sk.dmg(c, w)), size: (0.7 + c * 0.6) * (sk.big || 1), hit: new Set(), aoe: sk.aoe || 0, col: sk.col });
-    if (sk.kind === 'arrow') SFX.arrow(); else if (sk.kind === 'fire') SFX.fire(); else SFX.skill();
+      dmg: Math.round(sk.dmg(c, w)), size: (0.7 + c * 0.6) * (sk.big || 1), hit: new Set(), aoe: sk.aoe || 0, col: sk.col, pierce: !!sk.pierce, stun: sk.stun || 0 });
+    if (sk.kind === 'arrow') SFX.arrow(); else if (sk.kind === 'fire') SFX.fire(); else if (sk.kind === 'zap2') SFX.zap(); else SFX.skill();
   }
+  // 성기사: 사방으로 퍼지는 빛의 파동
+  function holyBurst(dmg, R) {
+    for (const s of targets()) if (Math.hypot(s.x - hero.x, s.y - hero.y) < R + tR(s)) hurtAny(s, dmg, hero.x, hero.y);
+    rings.push({ x: hero.x, y: hero.y - 6, r: 6, max: R, t: 0.45, col: '255,240,160' });
+    rings.push({ x: hero.x, y: hero.y - 6, r: 4, max: R * 0.65, t: 0.32, col: '255,255,255' });
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, sp = 120 + Math.random() * 80; parts.push({ x: hero.x, y: hero.y - 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7, t: 0.45, max: 0.45, col: i % 2 ? '#fff2a8' : '#ffffff', size: 2 }); }
+    SFX.skill(); SFX.crystal();
+  }
+  const BIG = (t) => t.type === 'boss' || t.type === 'skboss' || t.kind === 'giant' || t.type === 'lavag';
   function explode(sh) {
     if (sh.boom) return;
     sh.boom = true; sh.t = 0;
@@ -2251,8 +2335,9 @@
   // ---------- 직업 ----------
   function applyJob() {
     const j = hero.flags.job;
-    hero.maxHp = j === 'sword' ? 130 : 100;
-    hero.maxSt = j === 'mage' ? 140 : 100;
+    const j2 = hero.flags.job2;
+    hero.maxHp = j2 === 'paladin' ? 160 : j2 === 'magicsword' ? 140 : j === 'sword' ? 130 : 100;
+    hero.maxSt = j2 === 'archmage' ? 160 : j === 'mage' ? 140 : 100;
     hero.hp = Math.min(hero.hp, hero.maxHp); hero.st = Math.min(hero.st, hero.maxSt);
     if (hero.flags.ally) makeAlly(); else ally = null;
     syncMinions();
@@ -2313,7 +2398,7 @@
     if (fadeTo || hero.flags.q !== 4) return;
     hero.x = PORTAL.x; hero.y = PORTAL.y + 26;
     saveGame(true);   // 쓰러지면 포탈 앞에서 다시 도전
-    foes = []; waves = []; dun = { phase: 'waves', t: 120, spawn: 1.5, boss: null };
+    foes = []; waves = []; dun = { kind: 'knight', S: dungeon, phase: 'waves', t: 120, spawn: 1.5, boss: null };
     for (const [x, y] of GATE_TILES) if (gT(dungeon, x, y) !== T.GATE) setLive(dungeon, x, y, T.GATE);
     goScene('dungeon', DUN_IN.x, DUN_IN.y, -1);
     SFX.portal();
@@ -2333,20 +2418,24 @@
   function hurtFoe(f, dmg, fromX, fromY) {
     if (f.dead || f.spawnT > 0) return;
     f.hp -= dmg; f.flash = 0.12;
-    const a = Math.atan2(f.y - fromY, f.x - fromX), kb = f.type === 'boss' ? 30 : 140;
+    const a = Math.atan2(f.y - fromY, f.x - fromX), kb = (f.type === 'boss' || f.type === 'skboss') ? 30 : 140;
     f.kbx = Math.cos(a) * kb; f.kby = Math.sin(a) * kb;
-    if (f.type === 'knight') f.wind = 0;
-    texts.push({ x: f.x, y: f.y - (f.type === 'boss' ? 40 : 26), txt: String(dmg), t: 0.8, col: '#fff2a8' });
+    if (f.type === 'knight' || f.type.startsWith('sk_')) f.wind = 0;
+    texts.push({ x: f.x, y: f.y - ((f.type === 'boss' || f.type === 'skboss') ? 40 : 26), txt: String(dmg), t: 0.8, col: '#fff2a8' });
     for (let i = 0; i < 6; i++) parts.push({ x: f.x, y: f.y - 12, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.8) * 120, t: 0.35, max: 0.35, col: '#ffffff', size: 1.5 });
     SFX.hit();
     if (f.hp <= 0) {
       f.dead = true;
-      if (f.type === 'knight') {
+      if (f.type === 'boss') onBossDefeated(f);
+      else if (f.type === 'skboss') onSkBossDefeated(f);
+      else {
         hero.kills++;
         dropAt(f.x, f.y, 'gold', 'gold', 3 + ((Math.random() * 4) | 0));
-        for (let i = 0; i < 14; i++) parts.push({ x: f.x, y: f.y - 10, vx: (Math.random() - 0.5) * 150, vy: (Math.random() - 0.7) * 150, t: 0.6, max: 0.6, col: i % 2 ? '#9aa0aa' : '#d0d4dc', size: 2 });
-        SFX.pop(); tryRaise('knight', f.x, f.y); maybeScroll(f.x, f.y);
-      } else onBossDefeated(f);
+        const bone = f.type !== 'knight';
+        for (let i = 0; i < 14; i++) parts.push({ x: f.x, y: f.y - 10, vx: (Math.random() - 0.5) * 150, vy: (Math.random() - 0.7) * 150, t: 0.6, max: 0.6, col: bone ? (i % 2 ? '#ebe4d0' : '#a89e88') : (i % 2 ? '#9aa0aa' : '#d0d4dc'), size: 2 });
+        SFX.pop(); tryRaise(f.type === 'knight' ? 'knight' : f.type.replace('_', ''), f.x, f.y); maybeScroll(f.x, f.y);
+        if (dun && dun.kind === 'crypt' && f.type !== 'sk_minion') dun.kills++;
+      }
     }
   }
   function onBossDefeated(f) {
@@ -2376,7 +2465,14 @@
   }
   function updateDungeon(dt) {
     if (!dun) return;
-    if (dun.phase === 'waves') {
+    if (dun.phase === 'waves' && dun.kind === 'crypt') {
+      dun.spawn -= dt;
+      const alive = foes.filter((f) => !f.dead && f.type !== 'sk_minion').length;
+      if (dun.spawn <= 0 && alive < 6) { spawnSkel(SKEL_OF[hero.flags.job] || 'sk_sword'); dun.spawn = Math.max(1.0, 2.2 - dun.kills / 25); }
+      if (dun.kills >= CRYPT_GOAL) { dun.phase = 'clear'; toast('남은 해골을 모두 물리쳐라!'); }
+    } else if (dun.phase === 'sage') {
+      if (dun.sage) dun.sage.t += dt;
+    } else if (dun.phase === 'waves') {
       dun.t -= dt; dun.spawn -= dt;
       const alive = foes.filter((f) => !f.dead).length;
       if (dun.spawn <= 0 && alive < 6) { spawnKnight(); dun.spawn = Math.max(1.1, 2.4 - (120 - dun.t) / 80); }
@@ -2384,14 +2480,20 @@
     } else if (dun.phase === 'clear') {
       if (!foes.some((f) => !f.dead)) {
         dun.phase = 'open'; foes = [];
-        for (const [x, y] of GATE_TILES) setLive(dungeon, x, y, T.DFLOOR);
-        renderMinimap(dungeon); SFX.gate(); banner('거대한 문이 열렸다!', 1600);
+        for (const [x, y] of GATE_TILES) setLive(dun.S, x, y, T.DFLOOR);
+        renderMinimap(dun.S); SFX.gate(); banner('거대한 문이 열렸다!', 1600);
       }
     } else if (dun.phase === 'open') {
       if (hero.y < 12 * TILE) {
         dun.phase = 'boss';
-        for (const [x, y] of GATE_TILES) setLive(dungeon, x, y, T.GATE);
-        renderMinimap(dungeon);
+        for (const [x, y] of GATE_TILES) setLive(dun.S, x, y, T.GATE);
+        renderMinimap(dun.S);
+        if (dun.kind === 'crypt') {
+          const b = { foe: true, type: 'skboss', x: 13 * TILE, y: 5 * TILE, hp: 950, maxHp: 950, r: 12, hh: 22, cool: 1, wind: 0, slashT: 0, flash: 0, kbx: 0, kby: 0, mode: 'chase', mt: 2.5, spawnT: 1.2, sum: 6 };
+          foes.push(b); dun.boss = b; SFX.bossIn(); banner('거대 해골', 1600);
+          showDialog(['거대 해골: 크하하… 이 동굴에 발을 들이다니!', '네 뼈도 내 해골 군단에 넣어 주마!']);
+          return;
+        }
         const b = { foe: true, type: 'boss', x: 13 * TILE, y: 5 * TILE, hp: 650, maxHp: 650, r: 10, hh: 18, cool: 1, wind: 0, slashT: 0, flash: 0, kbx: 0, kby: 0, mode: 'chase', mt: 2.5, spawnT: 1.2 };
         foes.push(b); dun.boss = b; SFX.bossIn(); banner('붉은 기사단장', 1600);
         showDialog(['붉은 갑옷의 기사단장: 여기까지 오다니… 제법이군.', '하지만 나를 넘어서지 못하면 전직은 없다!']);
@@ -2399,19 +2501,171 @@
     } else if (dun.phase === 'reward') {
       dun.t -= dt;
       if (dun.t <= 0 && !fadeTo && !dialog.open && state === 'play') {
-        dun = null; foes = []; waves = [];
-        goScene('forest', CABIN_FRONT.x, CABIN_FRONT.y + 4, 1);
-        setTimeout(() => toast('오두막으로 돌아왔다. 이장님께 가 보자!'), 600);
+        const dunKind = dun.kind; dun = null; foes = []; waves = []; souls = [];
+        if (dunKind === 'crypt') {
+          goScene('cross', CAVE_FRONT.x, CAVE_FRONT.y + 18, 1);
+          setTimeout(() => { toast('동굴 밖으로 나왔다!'); saveGame(true); }, 900);
+        } else {
+          goScene('forest', CABIN_FRONT.x, CABIN_FRONT.y + 4, 1);
+          setTimeout(() => { toast('오두막으로 돌아왔다. 이장님께 가 보자!'); saveGame(true); }, 900);
+        }
         return;
       }
     }
     if (!dialog.open) updateFoes(dt);
   }
+  // ---------- 해골 동굴 ----------
+  const CRYPT_GOAL = 20;
+  const SKEL_OF = { sword: 'sk_sword', archer: 'sk_archer', mage: 'sk_mage', necro: 'sk_necro' };
+  const SKEL = { sk_sword: { hp: 60, spd: 44, dmg: 12 }, sk_archer: { hp: 46, spd: 40, dmg: 10, range: true }, sk_mage: { hp: 46, spd: 36, dmg: 14, range: true },
+    sk_necro: { hp: 52, spd: 36, dmg: 10, range: true }, sk_minion: { hp: 22, spd: 52, dmg: 6 } };
+  function enterCrypt() {
+    if (fadeTo || dialog.open) return;
+    const F = hero.flags;
+    hero.y = Math.max(hero.y, CAVE_FRONT.y + 12);
+    if (!F.job) return showDialog(['동굴 안에서 차가운 기운이 흘러나온다…', '전직을 마친 뒤에 다시 오자.']);
+    if (F.job2) return showDialog(['동굴 안은 조용하다.', '해골들은 모두 잠들었다.']);
+    openChoice('💀 수상한 동굴', '안으로 들어가면 동굴에서 나올 때까지 저장할 수 없어요.', [
+      { emoji: '💀', title: '들어가기', desc: `해골 병사 ${CRYPT_GOAL}마리를 물리치고 거대 해골을 쓰러뜨리기`, btn: '들어가기', act: startCrypt },
+      { emoji: '↩️', title: '그만두기', desc: '준비를 더 하고 오기', btn: '그만두기', act: () => {} },
+    ]);
+  }
+  function startCrypt() {
+    hero.x = CAVE_FRONT.x; hero.y = CAVE_FRONT.y + 18;
+    saveGame(true);   // 쓰러지면 동굴 앞에서 다시 도전
+    foes = []; waves = []; souls = []; eshots = [];
+    dun = { kind: 'crypt', S: crypt, phase: 'waves', kills: 0, spawn: 1.2, boss: null, sage: null };
+    for (const [x, y] of GATE_TILES) if (gT(crypt, x, y) !== T.GATE) setLive(crypt, x, y, T.GATE);
+    goScene('crypt', DUN_IN.x, DUN_IN.y, -1);
+    SFX.portal();
+    setTimeout(() => toast(`💀 해골 병사들이 몰려온다! ${CRYPT_GOAL}마리를 물리쳐라!`), 700);
+  }
+  function spawnSkel(type, nx, ny) {
+    for (let i = 0; i < 30; i++) {
+      let x, y;
+      if (nx !== undefined) { x = nx + (Math.random() - 0.5) * 30; y = ny + (Math.random() - 0.5) * 20; }
+      else { const tx = 1 + ((Math.random() * 24) | 0), ty = 16 + ((Math.random() * 13) | 0); x = tx * TILE + 8; y = ty * TILE + 12; }
+      if (SOLID.has(gT(crypt, Math.floor(x / TILE), Math.floor(y / TILE)))) continue;
+      if (nx === undefined && Math.hypot(x - hero.x, y - hero.y) < 100) continue;
+      const K = SKEL[type];
+      foes.push({ foe: true, type, x, y, hp: K.hp, maxHp: K.hp, r: type === 'sk_minion' ? 5 : 6, hh: type === 'sk_minion' ? 8 : 11, cool: 1 + Math.random(), cd2: 2, wind: 0, slashT: 0, flash: 0, kbx: 0, kby: 0, spawnT: 0.6, sum: 4 });
+      for (let k = 0; k < 10; k++) parts.push({ x, y: y - 8, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60, t: 0.5, max: 0.5, col: '#ebe4d0', size: 1.5 });
+      return;
+    }
+  }
+  function foeShoot(f, kind, dmg, sp) {
+    const a = Math.atan2(hero.y - f.y, hero.x - f.x);
+    eshots.push({ kind, x: f.x + Math.cos(a) * 8, y: f.y + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, ang: a, t: 1.6, dmg });
+    if (kind === 'arrow') SFX.arrow(); else if (kind === 'fire') SFX.fire(); else SFX.skill();
+  }
+  function updateSkel(f, dt, dx, dy, d) {
+    const K = SKEL[f.type];
+    f.cool -= dt; f.cd2 -= dt; f.moving = false; f.flip = dx < 0;
+    if (f.wind > 0) {
+      f.wind -= dt;
+      if (f.wind <= 0) {
+        f.slashT = 0.22; f.slashA = Math.atan2(dy, dx);
+        if (!K.range) { SFX.swing(); if (d < 24) hurtHero(K.dmg, f.x, f.y); }
+        else if (f.type === 'sk_archer') foeShoot(f, 'arrow', K.dmg, 175);
+        else if (f.type === 'sk_mage') foeShoot(f, 'fire', K.dmg, 115);
+        else foeShoot(f, 'soul', K.dmg, 130);
+        f.cool = K.range ? 1.9 + Math.random() * 0.6 : 1.1;
+      }
+      return;
+    }
+    let mx = 0, my = 0;
+    if (!K.range) {
+      if (d > 15) { mx = dx / d; my = dy / d; }
+      if (d < 20 && f.cool <= 0) f.wind = 0.45;
+      if (f.type === 'sk_sword' && d > 50 && d < 140 && f.cd2 <= 0) { foeShoot(f, 'wave', 10, 150); f.cd2 = 3.5; }   // 해골 검사의 검기
+    } else {
+      if (d < 70) { mx = -dx / d; my = -dy / d; } else if (d > 125) { mx = dx / d; my = dy / d; } else { mx = -dy / d * 0.4; my = dx / d * 0.4; }
+      if (f.cool <= 0 && d < 170) f.wind = f.type === 'sk_mage' ? 0.6 : 0.45;
+      if (f.type === 'sk_necro' && (f.sum -= dt) <= 0) {   // 해골 네크로맨서: 작은 해골 소환
+        f.sum = 7;
+        if (foes.filter((o) => !o.dead && o.type === 'sk_minion').length < 6) { spawnSkel('sk_minion', f.x, f.y); SFX.soul(); }
+      }
+    }
+    if (mx || my) { moveBox(f, mx * K.spd * dt, my * K.spd * dt, 5, 5); f.moving = true; }
+  }
+  function onSkBossDefeated(f) {
+    dun.phase = 'sage';
+    waves = []; eshots = []; foes.forEach((o) => { o.dead = true; });
+    celeb = { t: 3.5, x: f.x, y: f.y };
+    for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 200; parts.push({ x: f.x, y: f.y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 1.1, max: 1.1, col: ['#ebe4d0', '#ffffff', '#c9a0ff'][i % 3], size: 2.5 }); }
+    SFX.fanfare(); banner('거대 해골을 쓰러뜨렸다!', 2600);
+    dun.bossAt = { x: f.x, y: f.y };
+    dun.sage = { x: 13 * TILE, y: 7 * TILE, t: 0 };
+    setTimeout(talkSage, 2200);
+  }
+  function talkSage() {
+    if (hero.flags.job2) return showDialog([`늙은 전직사: ${JOBS2[hero.flags.job2].name}의 힘이 잘 어울리는구나. 행운을 빈다.`]);
+    showDialog(['???: …고맙구나, 젊은이.', '나는 오래전 이 동굴에 갇혀 버린 늙은 전직사란다.', '거대 해골이 나를 가두고 해골 병사들을 부리고 있었지.', '감사의 뜻으로 너에게 한 단계 더 높은 힘을 열어 주마.'], openJob2Choice);
+  }
+  function openJob2Choice() {
+    const base = hero.flags.job, opts = Object.keys(JOBS2).filter((k) => JOBS2[k].base === base);
+    openChoice('✨ 2차 전직', base === 'sword' ? '검사는 두 길 중 하나를 고를 수 있어요. (지금 직업의 윗 단계로만 전직할 수 있어요)' : `${JOBS[base].name}의 윗 단계 직업이에요.`,
+      opts.map((id) => ({ emoji: JOBS2[id].emoji, title: JOBS2[id].name, desc: JOBS2[id].desc, btn: '이 직업으로 전직', act: () => doJob2(id) })));
+  }
+  function doJob2(id) {
+    if (hero.flags.job2) return;
+    hero.flags.job2 = id; questDone();
+    applyJob(); hero.hp = hero.maxHp; hero.st = hero.maxSt; hero.tired = false;
+    const at = dun && dun.sage ? dun.sage : hero;
+    celeb = { t: 4.5, x: hero.x, y: hero.y };
+    for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 220; parts.push({ x: hero.x, y: hero.y - 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 1.2, max: 1.2, col: ['#ffd66b', '#ffffff', '#9fe8ff', '#c9a0ff'][i % 4], size: 2.5 }); }
+    for (let i = 0; i < 4; i++) rings.push({ x: hero.x, y: hero.y - 12, r: 4, max: 60 + i * 35, t: 0.7 + i * 0.25, col: '255,214,107' });
+    SFX.fanfare(); banner(`2차 전직 완료! ${JOBS2[id].emoji} ${JOBS2[id].name}`, 3200); hudT = 0;
+    const lines = [`늙은 전직사: 이제부터 너는 ${JOBS2[id].name}이다!`, JOBS2[id].perk];
+    if (id === 'shadow' && dun && dun.bossAt) { souls.push({ kind: 'skboss', x: dun.bossAt.x, y: dun.bossAt.y, t: 60 }); lines.push('거대 해골의 영혼이 아직 남아 있구나. 원한다면 네 군단에 넣어 보거라.'); }
+    lines.push('잠시 뒤 동굴 밖으로 데려다 주마. 행운을 빈다.');
+    setTimeout(() => showDialog(lines, () => { if (dun) { dun.phase = 'reward'; dun.t = id === 'shadow' ? 25 : 8; } }), 1600);
+  }
+  function drawSage(time) {
+    const sg = dun.sage, a = ART[`npc_sage_${Math.floor(time * 1.5) % 2}`];
+    ctx.globalAlpha = Math.min(1, sg.t / 1.2);
+    ctx.fillStyle = 'rgba(255,240,180,.25)'; ctx.beginPath(); ctx.ellipse(sg.x, sg.y, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    if (a) drawArt(ctx, a, sg.x, sg.y + 1); else { ctx.fillStyle = '#e6edf5'; ctx.fillRect(sg.x - 5, sg.y - 22, 10, 22); }
+    if (sg.t < 1.5 && Math.random() < 0.5) parts.push({ x: sg.x + (Math.random() - 0.5) * 16, y: sg.y - Math.random() * 24, vx: 0, vy: -30, t: 0.5, max: 0.5, col: '#fff2a8', size: 1.5 });
+    ctx.globalAlpha = 1;
+  }
+  function drawSkelFoe(f, time) {
+    const boss = f.type === 'skboss', base = 'mob_' + f.type.replace('_', '');
+    if (boss && f.mode === 'dashPrep') {
+      ctx.strokeStyle = 'rgba(255,60,40,.45)'; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - 6); ctx.lineTo(f.x + Math.cos(f.dashA) * 150, f.y - 6 + Math.sin(f.dashA) * 150); ctx.stroke();
+    }
+    if (boss && f.mode === 'wavePrep') { ctx.fillStyle = `rgba(200,160,255,${0.25 + 0.2 * Math.sin(time * 30)})`; ctx.beginPath(); ctx.ellipse(f.x, f.y, 28 * (1 - f.mt / 0.7) + 6, 12, 0, 0, Math.PI * 2); ctx.fill(); }
+    drawShadow(f.x, f.y, boss ? 13 : f.type === 'sk_minion' ? 4 : 6, 0.32);
+    const atk = (f.wind > 0 && f.wind < 0.3) || f.slashT > 0 || (boss && (f.mode === 'dash' || f.mode === 'wavePrep'));
+    const walking = boss ? Math.hypot(hero.x - f.x, hero.y - f.y) > 22 : f.moving;
+    const a = ART[`${base}_${atk ? 'atk' : walking ? (Math.floor(time * 6) % 2 ? 'w1' : 'w0') : 'w0'}`];
+    const flip = boss ? hero.x < f.x : f.flip;
+    ctx.globalAlpha = f.spawnT > 0 ? Math.max(0.1, 1 - f.spawnT / 0.6) : 1;
+    let top = f.y - 22;
+    if (a) {
+      drawArtF(ctx, a, f.x, f.y + 1, flip);
+      if (f.flash > 0) { ctx.globalAlpha = 0.8; drawArtF(ctx, a, f.x, f.y + 1, flip, true); }
+      top = Math.round(f.y + 1 - a.ay / 2);
+    } else { ctx.fillStyle = '#ebe4d0'; ctx.fillRect(f.x - 5, f.y - 20, 10, 20); }
+    ctx.globalAlpha = 1;
+    if (f.wind > 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(f.x - 1), top - 9, 2, 5); ctx.fillRect(Math.round(f.x - 1), top - 3, 2, 2); }
+    if (f.slashT > 0 && !SKEL[f.type]?.range) {
+      ctx.strokeStyle = `rgba(230,220,200,${f.slashT * 3})`; ctx.lineWidth = boss ? 5 : 3;
+      ctx.beginPath(); ctx.arc(f.x, f.y - (boss ? 16 : 8), boss ? 26 : 14, f.slashA - 1.1, f.slashA + 1.1); ctx.stroke();
+    }
+    if (!boss && f.hp < f.maxHp) {
+      ctx.fillStyle = '#1b1b1b'; ctx.fillRect(Math.round(f.x - 7), top - 4, 14, 2);
+      ctx.fillStyle = '#ff6a5a'; ctx.fillRect(Math.round(f.x - 7), top - 4, Math.max(0, 14 * f.hp / f.maxHp), 2);
+    }
+  }
+
   function updateFoes(dt) {
     for (const f of foes) {
       if (f.dead) continue;
       if (f.flash > 0) f.flash -= dt;
       if (f.spawnT > 0) { f.spawnT -= dt; continue; }
+      if (f.stun > 0) { f.stun -= dt; continue; }
       if (f.kbx || f.kby) {
         moveBox(f, f.kbx * dt, f.kby * dt, 5, 5);
         f.kbx *= Math.pow(0.003, dt); f.kby *= Math.pow(0.003, dt);
@@ -2419,6 +2673,8 @@
       }
       const dx = hero.x - f.x, dy = hero.y - f.y, d = Math.hypot(dx, dy) || 1;
       if (f.slashT > 0) f.slashT -= dt;
+      if (f.type.startsWith('sk_')) { updateSkel(f, dt, dx, dy, d); continue; }
+      if (f.type === 'skboss' && (f.sum -= dt) <= 0) { f.sum = 9; spawnSkel('sk_minion', f.x - 20, f.y + 10); spawnSkel('sk_minion', f.x + 20, f.y + 10); SFX.soul(); }
       if (f.type === 'knight') {
         f.cool -= dt;
         if (f.wind > 0) {
@@ -2547,6 +2803,7 @@
   // 네 갈래 길의 끝: 아직 준비 중인 지역
   function crossEdges() {
     const F = hero.flags;
+    if (Math.abs(hero.x - CAVE_FRONT.x) < 8 && hero.y < CAVE_FRONT.y + 1 && hero.fy < -0.5 && hero.moving && !dialog.open) { enterCrypt(); return; }
     if (!F.crossSeen) {
       F.crossSeen = 1;
       if ((F.q || 0) === 7) { F.q = 8; questDone(); setTimeout(() => toast('📜 표지판을 보고 어디로 갈지 정하자'), 1400); }
@@ -2568,12 +2825,20 @@
     knight: { name: '중세 기사', dmg: 15, art: 'ghost_knight', sc: 0.8 },
     liz: { name: '리잘포스', dmg: 16, art: 'ghost_liz', sc: 0.75 }, snowg: { name: '눈 골렘', dmg: 12, art: 'ghost_snowg', sc: 0.8 },
     lavas: { name: '용암 슬라임', dmg: 14, art: 'ghost_lavas', sc: 0.85 }, scorp: { name: '모래 전갈', dmg: 14, art: 'ghost_scorp', sc: 0.7 }, mummy: { name: '미라', dmg: 16, art: 'ghost_mummy', sc: 0.8 },
+    sksword: { name: '해골 검사', dmg: 15, art: 'ghost_sksword', sc: 0.8 }, skarcher: { name: '해골 궁수', dmg: 14, art: 'ghost_skarcher', sc: 0.8 },
+    skmage: { name: '해골 마법사', dmg: 15, art: 'ghost_skmage', sc: 0.8 }, sknecro: { name: '해골 네크로맨서', dmg: 15, art: 'ghost_sknecro', sc: 0.8 }, skminion: { name: '작은 해골', dmg: 10, art: 'ghost_skminion', sc: 0.9 },
+    boss: { name: '붉은 기사단장', dmg: 24, art: 'ghost_boss', sc: 0.55 }, skboss: { name: '거대 해골', dmg: 26, art: 'ghost_skboss', sc: 0.45 },
+    giant: { name: '거대 슬라임', dmg: 20, art: 'ghost_giant', sc: 0.45 }, lavag: { name: '용암 골렘', dmg: 24, art: 'ghost_lavag', sc: 0.5 },
   };
   function syncMinions() {
     minions = (hero.flags.minions || []).filter((k) => MINION[k]).map((k, i) => ({ kind: k, x: hero.x - 10 - i * 8, y: hero.y + 8, cool: 0.5 + i * 0.3, slashT: 0, slashA: 0, hop: Math.random() * 6 }));
   }
+  let souls = [];
+  const BOSS_SOUL = new Set(['boss', 'skboss', 'giant', 'lavag']);
   function tryRaise(kind, x, y) {
     if (hero.flags.job !== 'necro' || !MINION[kind]) return;
+    if (hero.flags.job2 === 'shadow') { souls.push({ kind, x, y, t: 15 }); return; }   // 그림자 군주는 원하는 영혼만 고름
+    if (BOSS_SOUL.has(kind)) return;
     const list = hero.flags.minions || (hero.flags.minions = []);
     if (list.length >= 3 || Math.random() > 0.3) return;
     list.push(kind);
@@ -2581,13 +2846,35 @@
     for (let i = 0; i < 18; i++) parts.push({ x: x + (Math.random() - 0.5) * 10, y: y - 6, vx: (Math.random() - 0.5) * 40, vy: -40 - Math.random() * 60, t: 0.9, max: 0.9, col: i % 2 ? '#c08aff' : '#e6d0ff', size: 1.5 });
     SFX.soul(); toast(`💀 ${MINION[kind].name}의 영혼이 동료가 되었다! (동료 ${list.length}/3)`);
   }
+  function takeSoul(so) {
+    if (!souls.includes(so)) return;
+    const list = hero.flags.minions || (hero.flags.minions = []);
+    let left = '';
+    if (list.length >= 10) { const old = list.shift(); minions.shift(); left = ` (가장 오래된 ${MINION[old].name}은(는) 떠났다)`; }
+    list.push(so.kind); minions.push({ kind: so.kind, x: so.x, y: so.y, cool: 1, slashT: 0, slashA: 0, hop: 0 });
+    souls = souls.filter((x) => x !== so);
+    for (let i = 0; i < 24; i++) parts.push({ x: so.x + (Math.random() - 0.5) * 12, y: so.y - 6, vx: (Math.random() - 0.5) * 50, vy: -40 - Math.random() * 70, t: 0.9, max: 0.9, col: i % 2 ? '#7a4aff' : '#1a1030', size: 2 });
+    SFX.soul(); toast(`👑 ${MINION[so.kind].name}이(가) 그림자 군단에 들어왔다! (${list.length}/10)${left}`);
+    saveGame(true);
+  }
+  function drawSoul(so, time) {
+    const fade = Math.min(1, so.t / 3), y = so.y - 10 + Math.sin(time * 3 + so.x) * 2;
+    ctx.globalAlpha = fade * (0.6 + 0.3 * Math.sin(time * 6));
+    ctx.fillStyle = 'rgba(120,70,255,.35)'; ctx.beginPath(); ctx.arc(so.x, y, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b08aff'; ctx.beginPath(); ctx.arc(so.x, y, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(so.x - 2), Math.round(y - 1), 1, 1); ctx.fillRect(Math.round(so.x + 1), Math.round(y - 1), 1, 1);
+    ctx.globalAlpha = 1;
+  }
   function updateMinions(dt) {
+    for (const so of souls) so.t -= dt;
+    if (souls.length) souls = souls.filter((so) => so.t > 0);
     if (cur.house || !minions.length) return;
     const n = minions.length;
     minions.forEach((m, i) => {
       m.hop += dt;
-      const ang = Math.atan2(hero.fy, hero.fx) + Math.PI + (i - (n - 1) / 2) * 0.9;
-      const tx = hero.x + Math.cos(ang) * 22, ty = hero.y + Math.sin(ang) * 15 + 2;
+      const ang = n <= 3 ? Math.atan2(hero.fy, hero.fx) + Math.PI + (i - (n - 1) / 2) * 0.9 : i / n * Math.PI * 2 + 0.3;
+      const rad = n <= 3 ? 22 : 26 + (i % 2) * 9;
+      const tx = hero.x + Math.cos(ang) * rad, ty = hero.y + Math.sin(ang) * rad * 0.68 + 2;
       const d = Math.hypot(tx - m.x, ty - m.y);
       if (d > 200) { m.x = tx; m.y = ty; } else if (d > 3) { const sp = Math.min(105, d * 3); m.x += (tx - m.x) / d * sp * dt; m.y += (ty - m.y) / d * sp * dt; }
       m.cool -= dt; if (m.slashT > 0) m.slashT -= dt;
@@ -2603,7 +2890,7 @@
   function spawnBolt() {
     const arch = hero.flags.job === 'archer', ang = Math.atan2(hero.fy, hero.fx), sp = arch ? 280 : 220;
     shots.push({ kind: arch ? 'arrow' : 'bolt', x: hero.x + hero.fx * 8, y: hero.y - 9 + hero.fy * 8, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, ang,
-      t: arch ? 0.5 : 0.55, dmg: curAtk(), size: 0.7, hit: new Set(), aoe: 0, col: arch ? '#ffe9a0' : '#9fd0ff' });
+      t: arch ? 0.5 : 0.55, dmg: curAtk() + (hero.flags.job2 === 'sniper' ? 4 : 0), size: 0.7, hit: new Set(), aoe: 0, col: arch ? '#ffe9a0' : '#9fd0ff', pierce: hero.flags.job2 === 'sniper' });
     if (arch) SFX.arrow(); else SFX.zap();
   }
 
@@ -2623,6 +2910,14 @@
   }
   function dunText() {
     const mmss = (s) => { const c = Math.max(0, Math.ceil(s)); return `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`; };
+    if (dun.kind === 'crypt') {
+      if (dun.phase === 'waves') return `💀 해골 병사 물리치기 ${dun.kills}/${CRYPT_GOAL}`;
+      if (dun.phase === 'clear') return `남은 해골 ${foes.filter((f) => !f.dead).length}마리`;
+      if (dun.phase === 'open') return '↑ 거대한 문으로 들어가라';
+      if (dun.phase === 'boss') return '💀 거대 해골과의 결투';
+      if (dun.phase === 'sage') return '🧙 늙은 전직사와 이야기하기';
+      return `🚪 동굴 밖으로 나가기까지 ${Math.ceil(dun.t)}초`;
+    }
     if (dun.phase === 'waves') return `⏱ 기사 무리를 상대하라 ${mmss(dun.t)}`;
     if (dun.phase === 'clear') return `남은 기사 ${foes.filter((f) => !f.dead).length}명`;
     if (dun.phase === 'open') return '↑ 거대한 문으로 들어가라';
@@ -2795,8 +3090,12 @@
         if (Math.hypot(s.x - sh.x, (s.y - tH(s)) - sh.y) < 9 * sh.size + tR(s)) {
           if (sh.kind === 'fire') { explode(sh); break; }
           sh.hit.add(s); hurtAny(s, sh.dmg, sh.x - sh.vx, sh.y - sh.vy);
+          if (sh.stun && !s.dead) {   // 기절(번개) · 얼음
+            const st = sh.stun * (BIG(s) ? 0.5 : 1); s.stun = Math.max(s.stun || 0, st); if (sh.freeze) s.frz = st;
+            texts.push({ x: s.x, y: s.y - tH(s) * 2 - 10, txt: sh.freeze ? '얼음!' : '기절!', t: 0.7, col: sh.freeze ? '#bfe9ff' : '#fff27a' });
+          }
           if (sh.kind === 'soul') hero.hp = Math.min(hero.maxHp, hero.hp + 3);
-          if (sh.kind === 'arrow' || sh.kind === 'bolt') { sh.t = 0; break; }
+          if ((sh.kind === 'arrow' || sh.kind === 'bolt' || sh.kind === 'ice' || sh.kind === 'zap2') && !sh.pierce) { sh.t = 0; break; }
         }
       }
       if (sh.kind === 'fire' && sh.t <= 0 && !sh.boom) explode(sh);
@@ -2817,6 +3116,7 @@
     if (cur === world) for (const s of slimes) {
       const k = KINDS[s.kind];
       s.bob += dt; if (s.flash > 0) s.flash -= dt;
+      if (s.stun > 0) { s.stun -= dt; continue; }
       if (s.kbx || s.kby) {
         moveBox(s, s.kbx * dt, s.kby * dt, 5, 4, slimeBlock);
         s.kbx *= Math.pow(0.002, dt); s.kby *= Math.pow(0.002, dt);
@@ -2845,7 +3145,7 @@
     if (!isNight()) for (const s of slimes) if ((s.kind === 'blue' || s.kind === 'giant') && Math.random() < dt * 0.05 && (cur !== world || Math.hypot(s.x - hero.x, s.y - hero.y) > 160)) s.dead = true;
 
     // ----- 던전·동료·효과 -----
-    if (cur === dungeon) { updateDungeon(dt); if (state !== 'play') return; }
+    if (isDun(cur)) { updateDungeon(dt); if (state !== 'play') return; }
     updateWaves(dt); if (state !== 'play') return;
     updateAlly(dt); updateMinions(dt);
     updateMobs(dt); if (state !== 'play') return;
@@ -3133,6 +3433,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(x - 1, y - 14, 2, 2);
   }
   function drawFoe(f, time) {
+    if (f.type !== 'knight' && f.type !== 'boss') { drawSkelFoe(f, time); return; }
     const spr = npcSpr[f.type], sc = f.type === 'boss' ? 1.7 : 1;
     const w = spr.width * sc, h = spr.height * sc, sx = Math.round(f.x - w / 2), sy = Math.round(f.y - h + 2 * sc);
     if (f.type === 'boss' && f.mode === 'dashPrep') {
@@ -3183,7 +3484,7 @@
   function drawMinion(m, time) {
     const M = MINION[m.kind], a = ART[M.art];
     ctx.fillStyle = 'rgba(160,100,255,.25)'; ctx.beginPath(); ctx.ellipse(m.x, m.y, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
-    const bob = m.kind === 'knight' ? Math.sin(time * 3 + m.hop) : -Math.abs(Math.sin(time * 5 + m.hop)) * 3;
+    const bob = ['green', 'blue', 'lavas', 'giant'].includes(m.kind) ? -Math.abs(Math.sin(time * 5 + m.hop)) * 3 : Math.sin(time * 3 + m.hop);
     ctx.globalAlpha = 0.8;
     if (a) drawArt(ctx, a, m.x, m.y + 1 + bob, M.sc);
     else { ctx.fillStyle = '#c08aff'; ctx.beginPath(); ctx.arc(m.x, m.y - 5 + bob, 5, 0, Math.PI * 2); ctx.fill(); }
@@ -3237,6 +3538,23 @@
   }
 
   function drawShot(sh) {
+    if (sh.kind === 'zap2') {   // 번개
+      const L = 16, bx = sh.x - Math.cos(sh.ang) * L, by = sh.y - Math.sin(sh.ang) * L, nx = -Math.sin(sh.ang), ny = Math.cos(sh.ang);
+      ctx.fillStyle = 'rgba(255,240,120,.3)'; ctx.beginPath(); ctx.arc(sh.x, sh.y, 6 * sh.size + 2, 0, Math.PI * 2); ctx.fill();
+      for (const [w, col] of [[3, 'rgba(255,230,90,.6)'], [1.2, '#ffffff']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(bx, by);
+        for (let i = 1; i <= 4; i++) { const t = i / 4, o = i < 4 ? (Math.random() - 0.5) * 7 : 0; ctx.lineTo(bx + (sh.x - bx) * t + nx * o, by + (sh.y - by) * t + ny * o); }
+        ctx.stroke();
+      }
+      return;
+    }
+    if (sh.kind === 'ice') {   // 얼음 조각
+      ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.ang);
+      ctx.fillStyle = 'rgba(160,220,255,.35)'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#bfe9ff'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(0, -3.5); ctx.lineTo(-6, 0); ctx.lineTo(0, 3.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, -1, 4, 1);
+      ctx.restore(); return;
+    }
     if (sh.kind === 'arrow') {
       ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.ang);
       ctx.fillStyle = '#8a5a2a'; ctx.fillRect(-9, -0.5, 12, 1);
@@ -3330,11 +3648,19 @@
       }
     }
     for (const a of activeNpcs()) ents.push({ y: a.y, d: () => drawNpc(a, time) });
-    if (cur === dungeon) for (const f of foes) if (!f.dead) ents.push({ y: f.y, d: () => drawFoe(f, time) });
+    if (isDun(cur)) for (const f of foes) if (!f.dead) ents.push({ y: f.y, d: () => drawFoe(f, time) });
+    if (cur === crypt && dun && dun.sage) ents.push({ y: dun.sage.y, d: () => drawSage(time) });
+    for (const so of souls) ents.push({ y: so.y, d: () => drawSoul(so, time) });
     if (ally && !cur.house) ents.push({ y: ally.y, d: () => drawAlly(time) });
     ents.sort((a, b) => a.y - b.y);
     for (const e of ents) e.d();
-    if (occ) { ctx.globalAlpha = 0.4; drawHero(time); ctx.globalAlpha = 1; }   // 나무 뒤에서도 주인공이 살짝 보이게
+    if (occ) { ctx.globalAlpha = 0.4; drawHero(time); ctx.globalAlpha = 1; }
+    for (const t of targets()) {
+      if (!(t.stun > 0)) continue;
+      const hy = t.y - tH(t) * 2 - 8;
+      if (t.frz > 0 && t.stun > 0) { ctx.fillStyle = 'rgba(170,225,255,.45)'; ctx.beginPath(); ctx.ellipse(t.x, t.y - tH(t), tR(t) + 4, tH(t) + 4, 0, 0, Math.PI * 2); ctx.fill(); }
+      else for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; ctx.fillStyle = '#fff27a'; ctx.fillRect(Math.round(t.x + Math.cos(a) * 7), Math.round(hy + Math.sin(a) * 2), 2, 2); }
+    }   // 나무 뒤에서도 주인공이 살짝 보이게
     for (const sh of shots) drawShot(sh);
     for (const e of eshots) drawEshot(e);
     drawWeather(time, viewW, viewH);
@@ -3344,7 +3670,7 @@
     // 낮과 밤 (집 안은 늘 밝음)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const ph = dayPhase(tod);
-    const dark = OUTDOOR(cur) ? ph.dark : cur === dungeon ? 0.4 : 0;
+    const dark = OUTDOOR(cur) ? ph.dark : isDun(cur) ? 0.4 : 0;
     if (dark > 0.01) {
       lctx.globalCompositeOperation = 'source-over';
       lctx.clearRect(0, 0, W, H);
@@ -3431,7 +3757,7 @@
     const st = $('#stFill'); st.style.width = (Math.max(0, hero.st) / hero.maxSt * 100) + '%'; st.classList.toggle('tired', hero.tired);
     $('#btnSkill').classList.toggle('off', hero.tired);
     let boss = null, bname = '';
-    if (cur === dungeon && dun && dun.boss && !dun.boss.dead) { boss = dun.boss; bname = '붉은 기사단장'; }
+    if (isDun(cur) && dun && dun.boss && !dun.boss.dead) { boss = dun.boss; bname = dun.kind === 'crypt' ? '거대 해골' : '붉은 기사단장'; }
     else if (cur === world) { const g = slimes.find((s) => s.kind === 'giant' && !s.dead && Math.hypot(s.x - hero.x, s.y - hero.y) < 260); if (g) { boss = g; bname = '거대 슬라임'; } }
     $('#bossWrap').classList.toggle('hidden', !boss);
     if (boss) { $('#bossName').textContent = bname; $('#bossFill').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%'; }
@@ -3443,11 +3769,11 @@
     $('#kills').textContent = `처치 ${hero.kills}`;
     $('#goldBox').textContent = `💰 ${hero.gold}`;
     $('#weaponTxt').textContent = `${isRanged() ? '🏹' : '⚔️'} ${wName(hero.equip)} (공격 ${curAtk()})` + (hero.flags.wear ? ` · 👕 ${ITEMS[hero.flags.wear].name}` : '');
-    $('#heroName').textContent = player.name + (hero.flags.job ? ` · ${JOBS[hero.flags.job].name}` : '');
+    $('#heroName').textContent = player.name + (hero.flags.job ? ` · ${jobName()}` : '');
     $('#questTxt').textContent = '📜 ' + questText();
     const sl = $('#btnSkill span'), skn = skillDef().name; if (sl.textContent !== skn) sl.textContent = skn;
-    const di = $('#dunInfo'); di.classList.toggle('hidden', !(cur === dungeon && dun));
-    if (cur === dungeon && dun) di.textContent = dunText();
+    const di = $('#dunInfo'); di.classList.toggle('hidden', !(isDun(cur) && dun));
+    if (isDun(cur) && dun) di.textContent = dunText();
     $('#areaName').textContent = cur.house ? cur.name : cur === world ? (hero.inVillage ? '시작 마을 (안전)' : '슬라임 들판') : cur === kakariko ? '카카리코 마을 (안전)' : cur.name;
     const S = cur.house ? scenes[cur.house.scene] : cur;
     const vw = Math.min(40, S.w), vh = Math.min(30, S.h);
@@ -3458,14 +3784,14 @@
     mmCtx.imageSmoothingEnabled = false;
     mmCtx.fillStyle = '#163a1a'; mmCtx.fillRect(0, 0, mmCvs.width, mmCvs.height);
     mmCtx.drawImage(S.mm, ox * MM, oy * MM, vw * MM, vh * MM, 0, 0, vw * MM, vh * MM);
-    if (S !== dungeon && ph.dark > 0.01) { mmCtx.fillStyle = `rgba(10,14,46,${ph.dark * 0.6})`; mmCtx.fillRect(0, 0, mmCvs.width, mmCvs.height); }
+    if (!isDun(S) && ph.dark > 0.01) { mmCtx.fillStyle = `rgba(10,14,46,${ph.dark * 0.6})`; mmCtx.fillRect(0, 0, mmCvs.width, mmCvs.height); }
     const dot = (x, y, col, sz) => { const mx = (x / TILE - ox) * MM, my = (y / TILE - oy) * MM; if (mx >= 0 && my >= 0 && mx < mmCvs.width && my < mmCvs.height) { mmCtx.fillStyle = col; mmCtx.fillRect(mx - sz / 2, my - sz / 2, sz, sz); } };
     if (S === world) {
       for (const s of slimes) dot(s.x, s.y, s.kind === 'giant' ? '#ff2a2a' : '#ff5a4a', s.kind === 'giant' ? 6 : 2);
       if (!isNight()) { const c = NPCS[0].pos(); dot(c.x, c.y, '#c9a0ff', 3); }
     }
     if (S === forest) { dot(NPCS[4].pos().x, NPCS[4].pos().y, '#c9a0ff', 3); if (hero.flags.q === 4) dot(PORTAL.x, PORTAL.y, '#9fd8ff', 5); }
-    if (S === dungeon) for (const f of foes) if (!f.dead) dot(f.x, f.y, '#ff5a4a', f.type === 'boss' ? 6 : 3);
+    if (isDun(S)) for (const f of foes) if (!f.dead) dot(f.x, f.y, '#ff5a4a', (f.type === 'boss' || f.type === 'skboss') ? 6 : 3);
     if ((S === kakariko || S.village || S.spawn) && !cur.house) for (const a of activeNpcs()) dot(a.x, a.y, '#c9a0ff', 3);
     if (S.spawn && !cur.house) for (const m of mobs) dot(m.x, m.y, '#ff5a4a', m.type === 'lavag' ? 4 : 2);
     dot(px, py, '#ffffff', 5); dot(px, py, '#ffd66b', 3);
@@ -3888,13 +4214,13 @@
   loadArt().then(() => {
     makeVariants();
     world.outdoor = forest.outdoor = kakariko.outdoor = cross.outdoor = true; kakariko.village = true; kakariko.tier = 1;
-    buildWorld(); buildForest(); buildDungeon(); buildKakariko(); buildCross();
+    buildWorld(); buildForest(); buildDungeon(); buildCrypt(); buildKakariko(); buildCross();
     buildRanel(); buildHebra(); buildGoron(); buildGerudo(); buildZora(); buildRito(); buildGoronV(); buildGerudoV();
     addKeepers();
     const rooms = HOUSES.concat(K_HOUSES); REGION_SCENES().forEach((S) => { if (S.houses) rooms.push(...S.houses); });
     rooms.filter((h) => !h.deco).forEach(buildRoom);
     Object.values(scenes).forEach((S) => { if (S.house || S === world) renderScene(S); });
-    [world, forest, dungeon, kakariko, cross, ...REGION_SCENES()].forEach(renderMinimap); buildSprites(); placeNodes(); resize();
+    [world, forest, dungeon, crypt, kakariko, cross, ...REGION_SCENES()].forEach(renderMinimap); buildSprites(); placeNodes(); resize();
     ready = true;
   });
 
@@ -3911,5 +4237,5 @@
   window.__legend = { hero, get tod() { return tod; }, set tod(v) { tod = v; }, get cur() { return cur.id; }, get slimes() { return slimes; },
     get drops() { return drops; }, hurtSlime, enter: (i) => enterHouse(HOUSES[i]), openInv, addItem,
     tp: (x, y) => { hero.x = x; hero.y = y; }, go: (id, x, y) => goScene(id, x, y, 1), get foes() { return foes; }, get dun() { return dun; },
-    enterDungeon, hurtFoe, get state() { return state; }, get minions() { return minions; }, get mobs() { return mobs; }, openEnchant, questDone, travelWarp, tryRaise, openShop };
+    enterDungeon, hurtFoe, get state() { return state; }, get minions() { return minions; }, get mobs() { return mobs; }, openEnchant, questDone, startCrypt, doJob2, get souls() { return souls; }, get foesArr() { return foes; }, get dunObj() { return dun; }, travelWarp, tryRaise, openShop };
 })();
