@@ -7,6 +7,7 @@
 (function () {
   /* 버전 기록: 작은 수정은 +0.01, 큰 변화는 +0.1. 맨 위가 현재 버전 (major: true = 큰 변화) */
   const VERSION_HISTORY = [
+    { v: '1.65', date: '2026-12-12', text: '헤브라·고론·겔드 지역에서 맞는 옷을 안 입으면 HP가 훨씬 빨리 줄어듦 (오래 있을수록 더 빨리, 20초 뒤에는 3배)' },
     { v: '1.64', date: '2026-12-11', text: '해골 동굴 그림을 제미나이 그림으로 바꿈: 해골 검사·궁수·마법사·네크로맨서·작은 해골, 왕관 쓴 거대 해골, 늙은 전직사' },
     { v: '1.63', date: '2026-12-11', major: true, text: '2차 전직: 네 갈래 길의 수상한 동굴(해골 동굴)에서 직업에 맞는 해골 병사 20마리와 거대 해골을 물리치면 늙은 전직사가 전직시켜 줌. 검사 → 성기사(사방 빛의 파동)·마검사(번개, 1.5초 기절) 중 선택, 궁수 → 저격수(관통), 마법사 → 대마법사(불·얼음·번개 3개 동시), 네크로맨서 → 그림자 군주(원하는 영혼만 골라 동료 최대 10, 보스도 가능). 전직 던전 안에서는 나올 때까지 저장할 수 없음' },
     { v: '1.53', date: '2026-12-10', text: '제미나이 그림으로 바꿈: 리잘포스·눈 골렘·용암 슬라임·용암 골렘·모래 전갈·미라, 네 마을 족장과 주민·옷 장수·나그네, 새 무기 11개·주문서·옷·음식 아이콘, 조라 궁전과 네 마을 집' },
@@ -510,7 +511,7 @@
     for (let y = 4; y < 27; y++) for (let x = 3; x < 14; x++) if (gT(S, x, y) === T.TREE) sT(S, x, y, T.SNOW);
     clearAt(S, 21, 53, 1);
     S.spawn = { types: [['snowg', 1]], max: 10, ok: (tx, ty) => ty < 47, hunt: [3, 4, 14, 26] };
-    S.hazard = { guard: 'cold', rate: 2, zone: (x, y) => y < 50 * TILE, msg: '🥶 너무 추워요! 방한복을 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'cold', rate: 5, zone: (x, y) => y < 50 * TILE, msg: '🥶 너무 추워요! 방한복을 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.y > 64 * TILE - 7, to: ['cross', 22 * TILE + 8, 2 * TILE + 8, 1] },
       { when: (h) => h.y < 14, to: ['rito', 28 * TILE + 8, 42 * TILE, -1] }];
   }
@@ -527,7 +528,7 @@
     scatter(S, 7171, [[T.ROCK, 0.05], [T.TREE, 0.03]]);
     clearAt(S, 8, 12, 1);
     S.spawn = { types: [['lavas', 3], ['lavag', 1]], max: 10, ok: (tx) => tx > 16, hunt: [42, 2, 60, 18] };
-    S.hazard = { guard: 'fire', rate: 3, zone: (x) => x > 14 * TILE, msg: '🥵 너무 뜨거워요! 방염복을 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'fire', rate: 7, zone: (x) => x > 14 * TILE, msg: '🥵 너무 뜨거워요! 방염복을 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.x < 6, to: ['cross', 42 * TILE, 17 * TILE + 8, 0] },
       { when: (h) => h.x > 64 * TILE - 7, to: ['goronv', 1 * TILE + 8, 19 * TILE + 8, 0] }];
   }
@@ -547,7 +548,7 @@
     scatter(S, 8181, [[T.ROCK, 0.025], [T.PALM, 0.01]]);
     clearAt(S, 12, 26, 1); clearAt(S, 24, 26, 1);
     S.spawn = { types: [['scorp', 3], ['mummy', 2]], max: 10, ok: (tx, ty) => ty < 20 || ty > 37, hunt: [4, 44, 15, 60] };
-    S.hazard = { guard: 'desert', rate: 2, zone: (x, y) => y > 36 * TILE, msg: '🥵 사막의 열기가 너무 뜨거워요! 사막 세트를 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'desert', rate: 5, zone: (x, y) => y > 36 * TILE, msg: '🥵 사막의 열기가 너무 뜨거워요! 사막 세트를 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.y < 14, to: ['cross', 22 * TILE + 8, 32 * TILE, -1] },
       { when: (h) => h.y > 64 * TILE - 7, to: ['gerudov', 27 * TILE + 8, 2 * TILE + 8, 1] }];
   }
@@ -587,7 +588,7 @@
     S.signs = [{ tx: 31, ty: 30, lines: ['[표지판] 리토 마을', '↑ 나무 계단 꼭대기에 리토 족장님이 계세요.'] }];
     S.signs.forEach((g) => deco(S, g.tx, g.ty, T.SIGN));
     scatter(S, 9191, [[T.TREE, 0.05]]);
-    S.hazard = { guard: 'cold', rate: 2, zone: () => true, msg: '🥶 너무 추워요! 방한복을 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'cold', rate: 5, zone: () => true, msg: '🥶 너무 추워요! 방한복을 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.y > 44 * TILE - 7, to: ['hebra', 16 * TILE + 8, 2 * TILE, 1] }];
   }
   // ---- 고론 마을: 바위 마을, 용암 (족장은 맨 앞) ----
@@ -604,7 +605,7 @@
     S.signs.forEach((g) => deco(S, g.tx, g.ty, T.SIGN));
     scatter(S, 1212, [[T.ROCK, 0.05]]);
     clearAt(S, 7, 16, 1);
-    S.hazard = { guard: 'fire', rate: 3, zone: () => true, msg: '🥵 너무 뜨거워요! 방염복을 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'fire', rate: 7, zone: () => true, msg: '🥵 너무 뜨거워요! 방염복을 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.x < 6, to: ['goron', 62 * TILE, 21 * TILE + 8, 0] }];
   }
   // ---- 겔드 마을: 흙벽돌 마을 (족장은 맨 앞) ----
@@ -620,7 +621,7 @@
     deco(S, 23, 21, T.WELL);
     S.signs = [{ tx: 31, ty: 3, lines: ['[표지판] 겔드 마을', '흙벽돌로 지은 사막의 마을이에요.'] }];
     S.signs.forEach((g) => deco(S, g.tx, g.ty, T.SIGN));
-    S.hazard = { guard: 'desert', rate: 2, zone: () => true, msg: '🥵 사막의 열기가 너무 뜨거워요! 사막 세트를 입지 않으면 HP가 계속 줄어요' };
+    S.hazard = { guard: 'desert', rate: 5, zone: () => true, msg: '🥵 사막의 열기가 너무 뜨거워요! 사막 세트를 입지 않으면 HP가 빠르게 줄어요!' };
     S.exits = [{ when: (h) => h.y < 14, to: ['gerudo', 27 * TILE + 8, 62 * TILE, -1] }];
   }
   const REGION_SCENES = () => [ranel, hebra, goron, gerudo, zora, rito, goronv, gerudov];
@@ -3049,14 +3050,16 @@
     // ----- 추위·더위 (옷을 안 입으면 HP가 줄어듦) -----
     const hz = cur.hazard, wear = hero.flags.wear && ITEMS[hero.flags.wear];
     if (hz && !busy && hz.zone(hero.x, hero.y) && !(wear && wear.guard === hz.guard)) {
-      hero.hzOn = hz.guard; hero.hzAcc = (hero.hzAcc || 0) + hz.rate * dt;
+      // 오래 있을수록 더 많이 닮 (20초 뒤에는 처음의 3배)
+      hero.hzT = (hero.hzT || 0) + dt;
+      hero.hzOn = hz.guard; hero.hzAcc = (hero.hzAcc || 0) + hz.rate * (1 + Math.min(hero.hzT, 20) / 10) * dt;
       if (hero.hzAcc >= 1) {
         const n = Math.floor(hero.hzAcc); hero.hzAcc -= n; hero.hp -= n;
-        if (Math.random() < 0.25) texts.push({ x: hero.x, y: hero.y - 26, txt: '-' + n, t: 0.6, col: hz.guard === 'cold' ? '#bfe9ff' : '#ffb08a' });
+        if ((hero.hzTxt = (hero.hzTxt || 0) + n) >= 5) { texts.push({ x: hero.x, y: hero.y - 26, txt: '-' + hero.hzTxt, t: 0.6, col: hz.guard === 'cold' ? '#bfe9ff' : '#ffb08a' }); hero.hzTxt = 0; }
         if (hero.hp <= 0) { hero.hp = 0; gameOver(); return; }
       }
       if ((hero.hzWarn || 0) <= 0) { toast(hz.msg); hero.hzWarn = 9; }
-    } else hero.hzOn = null;
+    } else { hero.hzOn = null; hero.hzT = 0; }
     if (hero.hzWarn > 0) hero.hzWarn -= dt;
 
     // ----- 마을(안전 지역) -----
